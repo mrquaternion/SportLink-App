@@ -29,35 +29,6 @@ SportLink is an iOS app built with SwiftUI to help people discover, create, and 
 - `SportLink/Resources`: assets, localization, and app configuration files
 - `functions/`: Firebase Functions workspace
 
-## Getting Started
-
-### Prerequisites
-
-- macOS with Xcode installed
-- Apple Developer account (for device signing)
-- A Firebase project configured for iOS
-
-### Setup
-
-1. Clone the repository.
-2. Open `SportLink.xcodeproj` in Xcode.
-3. Restore local configuration files in:
-   - `SportLink/Resources/Configuration/GoogleService-Info.plist`
-   - `SportLink/Resources/Configuration/Info.plist`
-4. Update signing/team settings in Xcode if needed.
-5. Resolve Swift packages in Xcode (`File > Packages > Resolve Package Versions`).
-6. Build and run the `SportLink` scheme.
-
-## Secrets and Configuration
-
-- Do not commit secrets or production identifiers.
-- Keep `GoogleService-Info.plist` and sensitive `Info.plist` values local unless you intentionally use a shared non-secret configuration.
-- If secrets were ever exposed, rotate them immediately.
-
-## Testing
-
-From Xcode, run the shared `SportLink` scheme test plan (`SportLink.xctestplan`) or run from CLI:
-
 ```bash
 xcodebuild test -scheme SportLink -testPlan SportLink -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
@@ -65,7 +36,3 @@ xcodebuild test -scheme SportLink -testPlan SportLink -destination 'platform=iOS
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
-
-## Security
-
-If you suspect sensitive values were committed at any point, treat them as compromised and rotate/revoke them, even if history was rewritten.
