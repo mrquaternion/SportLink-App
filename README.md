@@ -29,10 +29,6 @@ SportLink is an iOS app built with SwiftUI to help people discover, create, and 
 - `SportLink/Resources`: assets, localization, and app configuration files
 - `functions/`: Firebase Functions workspace
 
-```bash
-xcodebuild test -scheme SportLink -testPlan SportLink -destination 'platform=iOS Simulator,name=iPhone 16'
-```
-
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
