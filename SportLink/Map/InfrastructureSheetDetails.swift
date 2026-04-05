@@ -1,36 +1,30 @@
 //
-//  sheetVue.swift
+//  InfrastructureSheetDetails.swift
 //  SportLink
 //
-//  Created by Mathias La Rochelle on 2025-06-25.
+//  Created by Mathias La Rochelle on 2026-03-28.
 //
 
 import SwiftUI
 import MapKit
 
-struct InfrastructureDetails: View {
+struct InfrastructureSheetDetails: View {
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject var appVM: AppVM
     @EnvironmentObject var createActivityVM: CreateActivityVM
-    @EnvironmentObject var vm: DiscoverMapVM
+    @EnvironmentObject var viewModel: SupabaseMapVM
     
     @State var isLoading = true
     @State private var showMapOpeningConfirmation = false
     @State private var mapItem: MKMapItem?
     
-    var infrastructure: Infrastructure
-    var parentPark: Park
+    var infrastructure: SupabaseInfrastructure
+    var parentPark: SupabasePark
     @Binding var selectedStartDate: Date
     @Binding var selectedEndDate: Date?
     let onOpenActivity: (Activity) -> Void
     
-    init(
-        infra: Infrastructure,
-        parc: Park,
-        selectedStartDate: Binding<Date>,
-        selectedEndDate: Binding<Date?>,
-        onOpenActivity: @escaping (Activity) -> Void
-    ) {
+    init(infra: SupabaseInfrastructure, parc: SupabasePark, selectedStartDate: Binding<Date>, selectedEndDate: Binding<Date?>, onOpenActivity: @escaping (Activity) -> Void) {
         self.infrastructure = infra
         self.parentPark = parc
         _selectedStartDate = selectedStartDate
@@ -41,8 +35,8 @@ struct InfrastructureDetails: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                sectionEntete
-                sectionActivites
+                headerSection
+                activitiesSection
                 Spacer()
             }
             .padding(.horizontal, 20)
@@ -51,27 +45,26 @@ struct InfrastructureDetails: View {
         .background(.customBackgroundSecond)
         .task {
             isLoading = true
-            await vm.fetchActivitiesByInfrastructureAndDate(id: infrastructure.id, startDate: selectedStartDate, endDate: selectedEndDate)
+            await viewModel.fetchActivitiesByInfrastructureAndDate(id: String(infrastructure.id), startDate: selectedStartDate, endDate: selectedEndDate)
             isLoading = false
         }
         .onChange(of: selectedStartDate) { _, newStart in
             Task {
                 isLoading = true
-                await vm.fetchActivitiesByInfrastructureAndDate(id: infrastructure.id, startDate: newStart, endDate: selectedEndDate)
+                await viewModel.fetchActivitiesByInfrastructureAndDate(id: String(infrastructure.id), startDate: newStart, endDate: selectedEndDate)
                 isLoading = false
             }
         }
         .onChange(of: selectedEndDate) { _, newEnd in
             Task {
                 isLoading = true
-                await vm.fetchActivitiesByInfrastructureAndDate(id: infrastructure.id, startDate: selectedStartDate, endDate: newEnd)
+                await viewModel.fetchActivitiesByInfrastructureAndDate(id: String(infrastructure.id), startDate: selectedStartDate, endDate: newEnd)
                 isLoading = false
             }
         }
     }
     
-    // MARK: - Details Section
-    private var sectionEntete: some View {
+    private var headerSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("infrastructure_details".localizedFirstCapitalized)
@@ -99,10 +92,10 @@ struct InfrastructureDetails: View {
             
             VStack(alignment: .leading, spacing: 12) {
                 // Sport type
-                detailsRangee(icon: "sportscourt", title: "sport_type".localizedFirstCapitalized, value: infrastructure.sports[0].rawValue.capitalized)
+                rowDetails(icon: "sportscourt", title: "sport_type".localizedFirstCapitalized, value: Sport.fromJSONName(infrastructure.sport).displayName.localizedCapitalized)
                 
                 // Location
-                detailsRangee(icon: "mappin.circle.fill", title: "location".localizedFirstCapitalized, value: parentPark.name ?? "unknown".localizedFirstCapitalized, iconColor: .red)
+                rowDetails(icon: "mappin.circle.fill", title: "location".localizedFirstCapitalized, value: parentPark.name, iconColor: .red)
             }
         }
         .padding(16)
@@ -113,17 +106,18 @@ struct InfrastructureDetails: View {
         )
     }
     
-    private var sectionActivites: some View {
+    private var activitiesSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("activities".localizedFirstCapitalized)
                     .font(.headline)
                 Spacer()
                 
+                // create an activity directly from the infrastructure
                 Button {
                     dismiss()
-                    createActivityVM.selectedInfrastructure = infrastructure
-                    createActivityVM.selectedSport = infrastructure.sports[0] // the first, too bad if football
+                    createActivityVM.selectedSport = Sport.fromJSONName(infrastructure.sport)
+                    createActivityVM.injectSelection(park: parentPark, infrastructure: infrastructure)
                     appVM.selectedTab = .create
                 } label: {
                     Label("create_activity".localizedFirstCapitalized, systemImage: "plus.square")
@@ -139,7 +133,7 @@ struct InfrastructureDetails: View {
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else if vm.activitiesForInfrastructure(id: infrastructure.id).isEmpty {
+            } else if viewModel.activitiesForInfrastructure(id: String(infrastructure.id)).isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("no_activity_has_been_2".localizedFirstCapitalized)
                         .font(.subheadline.weight(.semibold))
@@ -155,7 +149,8 @@ struct InfrastructureDetails: View {
                         .fill(Color.gray.opacity(0.08))
                 )
             } else {
-                ForEach(vm.activitiesForInfrastructure(id: infrastructure.id), id: \.id) { activite in
+                // show the organized activities to this infrastructure
+                ForEach(viewModel.activitiesForInfrastructure(id: String(infrastructure.id)), id: \.id) { activite in
                     ActivityRowMap(activity: activite) {
                         onOpenActivity(activite)
                     }
@@ -170,8 +165,7 @@ struct InfrastructureDetails: View {
         )
     }
     
-    // MARK: - Helper Views
-    private func detailsRangee(icon: String, title: String, value: String, iconColor: Color = .blue) -> some View {
+    private func rowDetails(icon: String, title: String, value: String, iconColor: Color = .blue) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .foregroundStyle(iconColor)
@@ -190,7 +184,6 @@ struct InfrastructureDetails: View {
             Spacer()
         }
     }
-    
 }
 
 struct ActivityRowMap: View {
@@ -260,34 +253,4 @@ struct ActivityRowMap: View {
                     .fill(Color(status.color).opacity(0.14))
             )
     }
-}
-
-#Preview {
-    // Create mock data for preview
-    let mockInfra = Infrastructure(
-        id: "1",
-        parkIndex: "2",
-        coordinates: CLLocationCoordinate2D(latitude: 2, longitude: 2),
-        sports: [.soccer]
-    )
-    let mockParc = Park(
-        index: "2",
-        name: "Central Park",
-        polygon: [CLLocationCoordinate2D(latitude: 2, longitude: 2)],
-        infrastructuresIDs: ["1"]
-    )
-    
-    InfrastructureDetails(
-        infra: mockInfra,
-        parc: mockParc,
-        selectedStartDate: .constant(Date()),
-        selectedEndDate: .constant(nil),
-        onOpenActivity: { _ in }
-    )
-    .withPreviewDependencies([.activityService])
-    .environmentObject(AppVM())
-    .environmentObject(DiscoverMapVM(
-        locationService: PreviewDependencies.locationService,
-        activityService: PreviewDependencies.activityService
-    ))
 }

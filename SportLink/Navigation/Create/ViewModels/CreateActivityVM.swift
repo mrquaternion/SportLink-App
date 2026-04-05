@@ -7,18 +7,31 @@
 
 import Foundation
 import SwiftUI
-import MapKit
+import MapboxMaps
+import Combine
 
 @MainActor
 class CreateActivityVM: ObservableObject {
     private static let defaultMinGap: TimeInterval = 15 * 60
+    private static let defaultDuration: TimeInterval = 60 * 60
     private static let openingHour = 6
     private static let closingHour = 22
 
+    private struct DateSelection {
+        let selectedDate: Date
+        let startTime: Date
+        let endTime: Date
+    }
+
     private let activityService: ActivityService
     private let gestionnaireLocalisation: LocalizationManager = LocalizationManager.shared
+    private let mapState: ParkInfrastructureMapState
+    private var cancellables = Set<AnyCancellable>()
+    var previewGenerationRequestId = 0
     
     @Published var previewImage: UIImage?
+    @Published var isGeneratedPreview = false
+    
     @Published var title: String = ""
     @Published var selectedSport: Sport = .soccer
     @Published var selectedDate: Date
@@ -30,7 +43,6 @@ class CreateActivityVM: ObservableObject {
     @Published var participantsCount: Int = 0
     @Published var description: String = ""
     @Published var allowInvitations: Bool = true
-    @Published var selectedInfrastructure: Infrastructure? = nil
     @Published var minDate: Date
     @Published var maxDate: Date
     
@@ -38,36 +50,158 @@ class CreateActivityVM: ObservableObject {
     @Published var titleError: String? = nil
     @Published var participantsError: String? = nil
     @Published var infrastructureError: String? = nil
-   
-    private let locParDefaut = CLLocationCoordinate2D(latitude: 45.4215, longitude: -75.6972) // Ottawa fallback
     
     init(activityService: ActivityService) {
+        self.activityService = activityService
+        self.mapState = ParkInfrastructureMapState()
+        
         let maintenant = Date.now
         let calendrier = Calendar.current
-        let valeurDeBase = Self.initialStartDate(from: maintenant, calendar: calendrier)
-        let borneMax = Self.closingTime(on: valeurDeBase, calendar: calendrier)
-        let finParDefaut = min(
-            calendrier.date(byAdding: .hour, value: 1, to: valeurDeBase)!,
-            borneMax
-        )
+        let selectionParDefaut = Self.defaultSelection(from: maintenant, calendar: calendrier)
 
-        self.selectedDate = valeurDeBase
-        self.tempSelectedDate = valeurDeBase
+        self.selectedDate = selectionParDefaut.selectedDate
+        self.tempSelectedDate = selectionParDefaut.selectedDate
         self.minDate = maintenant
-        self.startTime = valeurDeBase
-        self.tempStartTime = valeurDeBase
-        self.endTime = finParDefaut
-        self.tempEndTime = finParDefaut
-        self.maxDate = calendrier.date(byAdding: .weekOfYear, value: 4, to: valeurDeBase)!
-        
-        self.activityService = activityService
+        self.startTime = selectionParDefaut.startTime
+        self.tempStartTime = selectionParDefaut.startTime
+        self.endTime = selectionParDefaut.endTime
+        self.tempEndTime = selectionParDefaut.endTime
+        self.maxDate = calendrier.date(byAdding: .weekOfYear, value: 4, to: selectionParDefaut.selectedDate)!
+        bindMapState()
     }
 
-    func enforceTimeWindow(minGap: TimeInterval = 15 * 60) {
+    var selectedInfrastructure: SupabaseInfrastructure? {
+        get { mapState.selectedInfrastructure }
+        set { mapState.selectedInfrastructure = newValue }
+    }
+
+    var selectedParkId: Int32? {
+        get { mapState.selectedParkId }
+        set { mapState.selectedParkId = newValue }
+    }
+
+    var parks: [SupabasePark] {
+        get { mapState.parks }
+        set { mapState.parks = newValue }
+    }
+
+    var infrastructures: [SupabaseInfrastructure] {
+        get { mapState.infrastructures }
+        set { mapState.infrastructures = newValue }
+    }
+
+    var isLoadingParks: Bool {
+        get { mapState.isLoadingParks }
+        set { mapState.isLoadingParks = newValue }
+    }
+
+    var parkCameraRequestId: Int {
+        get { mapState.parkCameraRequestId }
+        set { mapState.parkCameraRequestId = newValue }
+    }
+
+    var cameraBoundsOnLoading: CoordinateBounds? {
+        get { mapState.cameraBoundsOnLoading }
+        set { mapState.cameraBoundsOnLoading = newValue }
+    }
+
+    var selectedParkPolygonPoints: [[[Point]]] {
+        get { mapState.selectedParkPolygonPoints }
+        set { mapState.selectedParkPolygonPoints = newValue }
+    }
+
+    var viewport: Viewport {
+        get { mapState.viewport }
+        set { mapState.viewport = newValue }
+    }
+    
+    func clearMapStateAndFielsOnExit() {
+        mapState.viewport = .followPuck(zoom: 13, bearing: .constant(0))
+        mapState.parks = []
+        mapState.infrastructures = []
+        mapState.selectedParkPolygonPoints = []
+        mapState.selectedParkId = nil
+        mapState.selectedInfrastructure = nil
+        mapState.cameraBoundsOnLoading = nil
+        title = ""
+        description = ""
+        participantsCount = 0
+    }
+
+    private func bindMapState() {
+        mapState.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+    }
+    
+    func refreshDates(now: Date = .now) {
+        let calendrier = Calendar.current
+        let selectionParDefaut = Self.defaultSelection(
+            from: now,
+            preferredDuration: committedDuration,
+            calendar: calendrier
+        )
+
+        // Always update the boundaries
+        self.minDate = now
+        self.maxDate = calendrier.date(byAdding: .weekOfYear, value: 4, to: selectionParDefaut.selectedDate)!
+
+        if Self.selectionNeedsRefresh(
+            selectedDate: selectedDate,
+            startTime: startTime,
+            now: now,
+            calendar: calendrier
+        ) {
+            selectedDate = selectionParDefaut.selectedDate
+            startTime = selectionParDefaut.startTime
+            endTime = selectionParDefaut.endTime
+        }
+
+        let tempDate = tempSelectedDate ?? selectedDate
+        let tempStart = tempStartTime ?? startTime
+        if Self.selectionNeedsRefresh(
+            selectedDate: tempDate,
+            startTime: tempStart,
+            now: now,
+            calendar: calendrier
+        ) {
+            let tempSelection = Self.defaultSelection(
+                from: now,
+                preferredDuration: temporaryDuration,
+                calendar: calendrier
+            )
+            applyTemporarySelection(tempSelection)
+        }
+    }
+
+    func minimumSelectableStartTime(for date: Date, now: Date = .now) -> Date {
+        let calendrier = Calendar.current
+        if let minimum = Self.minimumStartTime(on: date, now: now, calendar: calendrier) {
+            return minimum
+        }
+
+        return Self.defaultSelection(from: now, calendar: calendrier).startTime
+    }
+
+    func maximumSelectableEndTime(for date: Date) -> Date {
+        Self.closingTime(on: date, calendar: .current)
+    }
+
+    func enforceTimeWindow(minGap: TimeInterval = 15 * 60, now: Date = .now) {
         let calendrier = Calendar.current
         let dateSelectionnee = selectedDate
-        let borneMin = Self.openingTime(on: dateSelectionnee, calendar: calendrier)
-        let borneMax = Self.closingTime(on: dateSelectionnee, calendar: calendrier)
+        guard let borneMin = Self.minimumStartTime(on: dateSelectionnee, now: now, calendar: calendrier) else {
+            let selectionParDefaut = Self.defaultSelection(
+                from: now,
+                preferredDuration: committedDuration,
+                calendar: calendrier
+            )
+            applyCommittedSelection(selectionParDefaut)
+            return
+        }
+        let borneMax = maximumSelectableEndTime(for: dateSelectionnee)
         let debutMax = borneMax.addingTimeInterval(-minGap)
 
         var debut = dateSelectionnee
@@ -101,6 +235,69 @@ class CreateActivityVM: ObservableObject {
         calendar.date(bySettingHour: closingHour, minute: 0, second: 0, of: date)!
     }
 
+    private static func defaultSelection(
+        from now: Date,
+        preferredDuration: TimeInterval = defaultDuration,
+        calendar: Calendar
+    ) -> DateSelection {
+        let start = initialStartDate(from: now, calendar: calendar)
+        let end = adjustedEndTime(
+            for: start,
+            preferredDuration: preferredDuration,
+            calendar: calendar
+        )
+        return DateSelection(selectedDate: start, startTime: start, endTime: end)
+    }
+
+    private static func minimumStartTime(on date: Date, now: Date, calendar: Calendar) -> Date? {
+        let startOfSelectedDay = calendar.startOfDay(for: date)
+        let startOfToday = calendar.startOfDay(for: now)
+
+        guard startOfSelectedDay >= startOfToday else { return nil }
+
+        let opening = openingTime(on: date, calendar: calendar)
+        guard startOfSelectedDay == startOfToday else { return opening }
+
+        let latestStart = closingTime(on: date, calendar: calendar).addingTimeInterval(-defaultMinGap)
+        let roundedNow = roundUpToQuarterHour(now, calendar: calendar)
+        let minimum = max(opening, roundedNow)
+
+        guard minimum <= latestStart else { return nil }
+        return minimum
+    }
+
+    private static func selectionNeedsRefresh(
+        selectedDate: Date,
+        startTime: Date,
+        now: Date,
+        calendar: Calendar
+    ) -> Bool {
+        guard let minimum = minimumStartTime(on: selectedDate, now: now, calendar: calendar) else {
+            return true
+        }
+
+        let hour = calendar.component(.hour, from: startTime)
+        let minute = calendar.component(.minute, from: startTime)
+        let startOnSelectedDate = calendar.date(
+            bySettingHour: hour,
+            minute: minute,
+            second: 0,
+            of: selectedDate
+        ) ?? startTime
+
+        return startOnSelectedDate < minimum
+    }
+
+    private static func adjustedEndTime(
+        for start: Date,
+        preferredDuration: TimeInterval,
+        calendar: Calendar
+    ) -> Date {
+        let closing = closingTime(on: start, calendar: calendar)
+        let normalizedDuration = max(preferredDuration, defaultMinGap)
+        return min(start.addingTimeInterval(normalizedDuration), closing)
+    }
+
     private static func initialStartDate(from now: Date, calendar: Calendar) -> Date {
         let roundedNow = roundUpToQuarterHour(now, calendar: calendar)
         let openToday = openingTime(on: now, calendar: calendar)
@@ -128,6 +325,28 @@ class CreateActivityVM: ObservableObject {
         let shifted = calendar.date(byAdding: .minute, value: delta, to: date) ?? date
         return calendar.date(bySetting: .second, value: 0, of: shifted) ?? shifted
     }
+
+    private var committedDuration: TimeInterval {
+        max(endTime.timeIntervalSince(startTime), Self.defaultMinGap)
+    }
+
+    private var temporaryDuration: TimeInterval {
+        let debut = tempStartTime ?? startTime
+        let fin = tempEndTime ?? endTime
+        return max(fin.timeIntervalSince(debut), Self.defaultMinGap)
+    }
+
+    private func applyCommittedSelection(_ selection: DateSelection) {
+        selectedDate = selection.selectedDate
+        startTime = selection.startTime
+        endTime = selection.endTime
+    }
+
+    private func applyTemporarySelection(_ selection: DateSelection) {
+        tempSelectedDate = selection.selectedDate
+        tempStartTime = selection.startTime
+        tempEndTime = selection.endTime
+    }
     
     func resetErrors() {
         titleError = nil
@@ -148,154 +367,6 @@ class CreateActivityVM: ObservableObject {
             participantsError = "please_set_the_number".localizedFirstCapitalized
         }
         return titleError == nil && infrastructureError == nil && participantsError == nil
-    }
-
-    @MainActor
-    func generatePreview() async {
-        let options = MKMapSnapshotter.Options()
-        
-        /* Il y a quatre possibilités :
-                1. un centre qui contient la localisation utilisateur et l'infra choisie
-                2. un centre qui est seulement la localisation utilisateur
-                3. un centre qui est seulement l'infra choisie
-                4. un centre par défaut
-         */
-        
-        let utilisateurCoord = await resolveUserCoordinate()
-        let infraCoord = selectedInfrastructure?.coordinates
-        let defautCoord = locParDefaut
-        
-        let coords: [CLLocationCoordinate2D] = [
-            utilisateurCoord,
-            infraCoord
-        ].compactMap { $0 }
-        
-        if let region = computedBoundingRegion(coords, facteur: 3.0) {
-            options.region = region
-        } else {
-            let centre = utilisateurCoord ?? infraCoord ?? defautCoord
-            options.region = MKCoordinateRegion(
-                center: centre,
-                span: MKCoordinateSpan(latitudeDelta: 0.0125, longitudeDelta: 0.0125)
-            )
-        }
-        
-        options.size = CGSize(width: 300, height: 150)
-        options.scale = UIScreen.main.scale
-        options.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
-        options.pointOfInterestFilter = .excludingAll
-        
-        MKMapSnapshotter(options: options).start { capture, erreur in
-            guard let capture = capture, erreur == nil else { return }
-            let image = capture.image
-            
-            UIGraphicsBeginImageContextWithOptions(image.size, true, image.scale)
-            
-            image.draw(at: .zero)
-            
-            if let infrastructure = self.selectedInfrastructure { // MERCI CHAT 😍
-                let pointInfra = capture.point(for: infrastructure.coordinates)
-                
-                // Dimensions du marqueur
-                let largeurMarqueur: CGFloat = 40
-                let hauteurMarqueur: CGFloat = 27
-                let rayonCercle: CGFloat = 12
-                
-                let context = UIGraphicsGetCurrentContext()
-                context?.setShadow(offset: CGSize(width: 0, height: 2), blur: 4, color: UIColor.black.withAlphaComponent(0.3).cgColor)
-                
-                // Position du marqueur (centré horizontalement, pointe vers le bas)
-                let positionMarqueur = CGPoint(
-                    x: pointInfra.x - largeurMarqueur / 2,
-                    y: pointInfra.y - hauteurMarqueur
-                )
-                
-                // Créer le chemin du marqueur
-                let cheminMarqueur = UIBezierPath()
-                let centreMarqueur = CGPoint(
-                    x: positionMarqueur.x + largeurMarqueur / 2,
-                    y: positionMarqueur.y + rayonCercle
-                )
-                
-                // Cercle supérieur
-                cheminMarqueur.addArc(
-                    withCenter: centreMarqueur,
-                    radius: rayonCercle,
-                    startAngle: 0,
-                    endAngle: .pi * 2,
-                    clockwise: true
-                )
-                
-                // Pointe vers le bas
-                cheminMarqueur.move(to: CGPoint(x: centreMarqueur.x - 3, y: centreMarqueur.y + rayonCercle))
-                cheminMarqueur.addLine(to: CGPoint(x: centreMarqueur.x, y: positionMarqueur.y + hauteurMarqueur))
-                cheminMarqueur.addLine(to: CGPoint(x: centreMarqueur.x + 3, y: centreMarqueur.y + rayonCercle))
-                cheminMarqueur.close()
-                
-                // Dessiner le marqueur
-                UIColor.red.setFill()
-                cheminMarqueur.fill()
-                
-                context?.setShadow(offset: .zero, blur: 0, color: nil)
-                
-                // Draw a default SF Symbol inside the marker to avoid dependency on Sport.icone
-                let configurationIcone = UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-                let icone = UIImage(systemName: infrastructure.sports.first!.icon, withConfiguration: configurationIcone)?.withTintColor(.white, renderingMode: .alwaysOriginal)
-                if let icone = icone {
-                    let positionIcone = CGPoint(
-                        x: centreMarqueur.x - icone.size.width / 2,
-                        y: centreMarqueur.y - icone.size.height / 2
-                    )
-                    icone.draw(at: positionIcone)
-                }
-            }
-            
-            if let utilisateur = self.gestionnaireLocalisation.location { // MERCI CHAT😍
-                let pointUtilisateur = capture.point(for: utilisateur.coordinate)
-                
-                let rayonExterne: CGFloat = 10
-                let rayonInterne: CGFloat = 7
-                
-                let centreUtilisateur = CGPoint(x: pointUtilisateur.x, y: pointUtilisateur.y)
-                
-                let context = UIGraphicsGetCurrentContext()
-                context?.setShadow(offset: CGSize(width: 0, height: 2), blur: 4, color: UIColor.black.withAlphaComponent(0.3).cgColor)
-                
-                // Cercle externe blanc
-                let cercleExterne = CGRect(
-                    x: centreUtilisateur.x - rayonExterne,
-                    y: centreUtilisateur.y - rayonExterne,
-                    width: rayonExterne * 2,
-                    height: rayonExterne * 2
-                )
-                
-                // Cercle interne rouge
-                let cercleInterne = CGRect(
-                    x: centreUtilisateur.x - rayonInterne,
-                    y: centreUtilisateur.y - rayonInterne,
-                    width: rayonInterne * 2,
-                    height: rayonInterne * 2
-                )
-                
-                // Dessiner le cercle externe blanc
-                UIColor.white.setFill()
-                UIBezierPath(ovalIn: cercleExterne).fill()
-                
-                // Dessiner le cercle interne rouge
-                UIColor.red.setFill()
-                UIBezierPath(ovalIn: cercleInterne).fill()
-                
-                context?.setShadow(offset: .zero, blur: 0, color: nil)
-            }
-                    
-            // Récupérer l'image finale
-            let imageFinale = UIGraphicsGetImageFromCurrentImageContext()
-            UIGraphicsEndImageContext()
-            
-            Task {
-                self.previewImage = imageFinale
-            }
-        }
     }
     
     private func resolveUserCoordinate() async -> CLLocationCoordinate2D? {
@@ -326,12 +397,21 @@ class CreateActivityVM: ObservableObject {
         }
         
         // Créer l’activité
+        let park = parks.first(where: { $0.id == selectedParkId })
+        let location = LocationSnapshot(
+            infrastructureId: String(infra.id),
+            parkId: String(infra.park_id),
+            parkName: park?.name ?? "",
+            latitude: infra.center.value.coordinates.latitude,
+            longitude: infra.center.value.coordinates.longitude,
+            sport: infra.sport
+        )
         do {
             let utilisateur = try AuthenticationManager.shared.getAuthenticatedUserResult()
             let nvActivite = Activity(
                 title: title,
                 organizerId: utilisateur.uid.toUserID, // remplace par le bon ID utilisateur
-                infrastructureId: infra.id, // unwrappable a cause de la logiuque dans la vue
+                location: location,
                 sport: selectedSport,
                 date: interval,
                 numberOfPlayers: participantsCount, // unwrappable a cause de la logique dans la vue
@@ -350,7 +430,7 @@ class CreateActivityVM: ObservableObject {
     
     func activitiesAlreadyExist() async -> Bool {
         guard let infraId = selectedInfrastructure?.id else { return false }
-        let activitesConverties = await activityService.fetchActivitiesByInfrastructure(infraId: infraId)
+        let activitesConverties = await activityService.fetchActivitiesByInfrastructure(infraId: String(infraId))
         
         let calendrier = Calendar.current
         let intervalFiltre = DateInterval(start: startTime, end: endTime)
@@ -368,10 +448,10 @@ class CreateActivityVM: ObservableObject {
         return true
     }
     
-    func distanceFromUser(for infra: Infrastructure?) -> String {
+    func distanceFromUser(for infra: SupabaseInfrastructure?) -> String {
         guard
             let userLoc = gestionnaireLocalisation.location?.coordinate,
-            let infraCoords = infra?.coordinates
+            let infraCoords = infra?.center.value.coordinates
         else { return "" }
         
         let dist = distanceBetweenCoordinates(
@@ -379,6 +459,69 @@ class CreateActivityVM: ObservableObject {
             position2: infraCoords
         )
         return formatDistance(dist)
+    }
+    
+    func injectSelection(park: SupabasePark, infrastructure: SupabaseInfrastructure) {
+        infrastructureError = nil
+        mapState.injectSelection(park: park, infrastructure: infrastructure)
+    }
+
+    func selectInfrastructure(_ infrastructure: SupabaseInfrastructure) {
+        infrastructureError = nil
+        selectedInfrastructure = infrastructure
+        selectedParkId = infrastructure.park_id
+    }
+
+    func fetchInfrastructures(for parkId: Int32) async {
+        await mapState.fetchInfrastructures(
+            for: parkId,
+            infrastructureMatches: infrastructureMatchesSelectedSports
+        )
+    }
+
+    func fetchParksOnFirstMapLoadIfNeeded(currentLocation: CLLocation) async {
+        await mapState.fetchParksOnFirstMapLoadIfNeeded(
+            currentLocation: currentLocation,
+            parkMatches: parkMatchesSelectedSports
+        )
+    }
+
+    func parkMatchesSelectedSports(_ park: SupabasePark) -> Bool {
+        let selectedSportName = selectedSport.jsonDecodingName
+        guard selectedSportName != "all" else { return true }
+
+        return park.sports.contains(selectedSportName)
+    }
+
+    func infrastructureMatchesSelectedSports(_ infrastructure: SupabaseInfrastructure) -> Bool {
+        let selectedSportName = selectedSport.jsonDecodingName
+        guard selectedSportName != "all" else { return true }
+
+        return infrastructure.sport == selectedSportName
+    }
+    
+    func refreshPreview() async {
+        previewGenerationRequestId += 1
+        let requestId = previewGenerationRequestId
+        isGeneratedPreview = true
+
+        let image: UIImage?
+        if let infrastructure = selectedInfrastructure {
+            let infrastructurePoint = CLLocationCoordinate2D(
+                latitude: infrastructure.center.value.coordinates.latitude,
+                longitude: infrastructure.center.value.coordinates.longitude
+            )
+            image = await MapSnapshotGenerator.generateSnapshot(infrastructurePoint: infrastructurePoint)
+        } else {
+            image = await MapSnapshotGenerator.generateDefaultSnapshot()
+        }
+
+        if previewGenerationRequestId != requestId { return }
+
+        if let image {
+            previewImage = image
+        }
+        isGeneratedPreview = false
     }
     
     // MARK: - Helpers
@@ -408,4 +551,24 @@ class CreateActivityVM: ObservableObject {
             ? "open_to_guests_invitations".localizedFirstCapitalized
             : "close_to_guests_invitations".localizedFirstCapitalized
     }
+}
+
+extension CreateActivityVM {
+    
+    func clearSelectedParkDetails() { mapState.clearSelectedParkDetails() }
+
+    func markParkCameraRequestHandled(_ id: Int) { mapState.markParkCameraRequestHandled(id) }
+
+    func centerCameraOnInfrastructurePin(_ coordinates: LocationCoordinate2D) { mapState.centerCameraOnInfrastructurePin(coordinates) }
+
+    func prepareInjectedSelectionIfNeeded() async -> Bool { await mapState.prepareSelectedParkIfNeeded(infrastructureMatches: infrastructureMatchesSelectedSports) }
+
+    func fetchParksOnSearch(bounds: CoordinateBounds?) async { await mapState.fetchParksOnSearch(bounds: bounds, parkMatches: parkMatchesSelectedSports) }
+    
+    func cacheIdleCameraState(_ cameraState: CameraState) { mapState.cacheIdleCameraState(cameraState) }
+
+    func checkIfSelectedParkCanBeDeselected(currentBounds: CoordinateBounds?) -> Bool { mapState.checkIfSelectedParkCanBeDeselected(currentBounds: currentBounds) }
+    
+    func clearSelectedPark() { mapState.clearSelectedPark() }
+    
 }

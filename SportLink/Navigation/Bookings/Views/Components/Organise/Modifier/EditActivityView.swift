@@ -378,13 +378,7 @@ struct EditActivityView: View {
     }
     
     private var nomDuParc: String {
-        let (_, parcOpt) = activitesVM.infrastructureAndPark(for: activite.infrastructureID)
-        return parcOpt?.name ?? ""
-    }
-    
-    private var infra: Infrastructure? {
-        let (infraOpt, _) = activitesVM.infrastructureAndPark(for: activite.infrastructureID)
-        return infraOpt
+        return activite.location.parkName
     }
 }
 

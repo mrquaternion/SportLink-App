@@ -22,6 +22,10 @@ struct Dropdown: View {
         return min(totalContentHeight, dropUpContentHeight)
     }
     
+    private func fullName(_ team8: TeammateProfileData) -> String {
+        return team8.firstName + " " + team8.lastName
+    }
+    
     var body: some View {
         ZStack(alignment: .bottom) {
             if showTeammates {
@@ -33,14 +37,11 @@ struct Dropdown: View {
                             VStack(spacing: 0) {
                                 HStack(spacing: 10) {
                                     ProfilePictureDisplay(image: team8.image, size: profilePictureSize, overlayContent: {
-                                        Image(systemName: "person.crop.circle.fill")
-                                            .resizable()
-                                            .scaledToFit()
-                                            .foregroundColor(.secondary)
+                                        Text(profilePictureInitials(firstname: team8.firstName, lastname: team8.lastName))
                                     })
                                     
                                     VStack(alignment: .leading, spacing: 0) {
-                                        Text(team8.fullName)
+                                        Text(fullName(team8))
                                             .fontWeight(.semibold)
                                         
                                         (
@@ -122,7 +123,8 @@ struct Dropdown: View {
     let teammates = [
         TeammateProfileData(
             id: "1",
-            fullName: "Alexandre",
+            firstName: "Alexandre",
+            lastName: "",
             image: UIImage(named: "Alexandre"),
             city: nil,
             bio: nil,
@@ -133,7 +135,8 @@ struct Dropdown: View {
         ),
         TeammateProfileData(
             id: "2",
-            fullName: "John",
+            firstName: "John",
+            lastName: "",
             image: nil,
             city: nil,
             bio: nil,

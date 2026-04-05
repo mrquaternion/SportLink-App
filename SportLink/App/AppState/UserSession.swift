@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import FirebaseFirestore
+import CoreLocation
 
 @MainActor
 class UserBestStats: ObservableObject {
@@ -16,7 +17,7 @@ class UserBestStats: ObservableObject {
     @Published var levelThreshold: Double
     @Published var sport: Sport
     
-    init(level: Int = 1, points: Double = 5, levelThreshold: Double = 100, sport: Sport = .soccer) {
+    init(level: Int = 1, points: Double = 0, levelThreshold: Double = 100, sport: Sport = .soccer) {
         self.level = level
         self.points = points
         self.levelThreshold = levelThreshold
@@ -26,14 +27,13 @@ class UserBestStats: ObservableObject {
 
 @MainActor
 class UserSession: ObservableObject {
-    private let locationsService: LocationService
     private let locationManager = LocalizationManager.shared
     private let recommendedActivitiesCount = 3
     
     @Published var avatar: UIImage? = nil
     @Published var user: User? = nil
     @Published var activities: [Activity] = []
-    @Published var bestStats: UserBestStats
+    @Published var bestStats: UserBestStats?
     @Published var teammatesInfo: [TeammateProfileData] = []
     @Published private(set) var isReady: Bool = false
     
@@ -48,11 +48,8 @@ class UserSession: ObservableObject {
     private var hasStarted = false
     private let userService = UserService.shared
 
-    init(locationsService: LocationService) {
-        self.locationsService = locationsService
+    init() {
         self.midnightTimestamp = UserSession.createMidnightTimestamp()
-        
-        self.bestStats = UserBestStats()
     }
     
     deinit {
@@ -120,8 +117,11 @@ class UserSession: ObservableObject {
                     )
                 }
                 
-                // reload avatar only if url changed
-                if !picture.isEmpty {
+                // An empty URL means the profile photo was removed.
+                if picture.isEmpty {
+                    self.avatarCache = nil
+                    self.avatar = nil
+                } else {
                     Task { await self.loadAvatar(from: picture) }
                 }
                 
@@ -184,8 +184,14 @@ class UserSession: ObservableObject {
     
     // Re-download the profile photo (useful after registration or a change).
     func reloadAvatar() async {
-        // If we already have the avatar cached and don't force reload → reuse it
-        if let cached = avatarCache {
+        if let photoURL = user?.photoURL, photoURL.isEmpty {
+            self.avatarCache = nil
+            self.avatar = nil
+            return
+        }
+
+        // If we already have the avatar cached and the user still has a photo URL, reuse it.
+        if let cached = avatarCache, let photoURL = user?.photoURL, !photoURL.isEmpty {
             self.avatar = cached
             return
         }
@@ -267,13 +273,8 @@ class UserSession: ObservableObject {
     }
     
     func distanceFromUser(for activity: Activity) -> Double? {
-        guard
-            let userLoc = locationManager.location?.coordinate,
-            let infraCoords = locationsService.infrastructure(for: activity.infrastructureID)?.coordinates
-        else {
-            return nil
-        }
-        
+        guard let userLoc = locationManager.location?.coordinate else { return nil }
+        let infraCoords = CLLocationCoordinate2D(latitude: activity.location.latitude, longitude: activity.location.longitude)
         return distanceBetweenCoordinates(position1: userLoc, position2: infraCoords) // in meters
     }
     
@@ -360,7 +361,10 @@ extension UserSession {
         let statisticsArray = data["statistics"] as? [[String: Any]] ?? []
         let statistics = statisticsArray.compactMap { UserStatistics(from: $0) }
         
-        self.populateUserBestStatistics(statistics)
+        if !statistics.isEmpty {
+            self.bestStats = UserBestStats()
+            self.populateUserBestStatistics(statistics)
+        }
         
         // load last played sport by user
         let lastSportPlayed: Sport? = {
@@ -395,6 +399,8 @@ extension UserSession {
     }
     
     private func populateUserBestStatistics(_ statistics: [UserStatistics]) {
+        guard let bestStats = self.bestStats else { return }
+        
         do {
             let levelsRules = try JSONCustomEncoder.loadLevelsRules()
             
@@ -402,8 +408,8 @@ extension UserSession {
                 return
             }
             
-            self.bestStats.points = Double(best.totalScore)
-            self.bestStats.sport = best.sport
+            bestStats.points = Double(best.totalScore)
+            bestStats.sport = best.sport
             
             guard
                 let category = levelsRules.categories.first(
@@ -427,9 +433,9 @@ extension UserSession {
             }
             
             let nextRule = category.rules[index + 1]
-            self.bestStats.levelThreshold = Double(nextRule.minPoints)
+            bestStats.levelThreshold = Double(nextRule.minPoints)
             
-            self.bestStats.level = level
+            bestStats.level = level
             
         } catch {
             print("Could not load the associated JSON for sport levels rules.")

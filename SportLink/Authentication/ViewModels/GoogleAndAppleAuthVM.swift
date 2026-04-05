@@ -13,14 +13,13 @@ import AuthenticationServices
 final class GoogleAndAppleAuthVM: NSObject, ObservableObject {
     // Unhashed nonce.
     private var currentNonce: String?
-    var onAppleSignInSuccess: ((AuthenticationState) -> Void)?
+    var onAppleSignInSuccess: ((AuthenticationState, String?, String?, String?) -> Void)?
     
     func signInGoogle() async throws -> AuthenticationState {
         let helper = SignInGoogleHelper()
         let tokens = try await helper.signIn()
         let authDataResult: AuthDataResultModel = try await AuthenticationManager.shared.signInWithGoogle(tokens: tokens)
         
-        // Check if the user exists, if not, redirect him to onboarding
         if try await !AuthenticationManager.shared.userExists(uid: authDataResult.uid) {
             try await AuthenticationManager.shared.createUserDoc(uid: authDataResult.uid)
             return .onboardingPending
@@ -106,13 +105,24 @@ extension GoogleAndAppleAuthVM: ASAuthorizationControllerDelegate {
             do {
                 let authDataResult: AuthDataResultModel =
                     try await AuthenticationManager.shared.signInWithApple(tokens: tokens)
-
+ 
                 // Same onboarding logic as Google (optional)
                 if try await !AuthenticationManager.shared.userExists(uid: authDataResult.uid) {
-                    try await AuthenticationManager.shared.createUserDoc(uid: authDataResult.uid)
-                    onAppleSignInSuccess?(.onboardingPending)
+                    let firstname = appleIDCredential.fullName?.givenName
+                    let lastname = appleIDCredential.fullName?.familyName
+                    try await AuthenticationManager.shared.createUserDoc(
+                        uid: authDataResult.uid,
+                        firstname: firstname,
+                        lastname: lastname
+                    )
+                    onAppleSignInSuccess?(
+                        .onboardingPending,
+                        firstname,
+                        lastname,
+                        authDataResult.email
+                    )
                 } else {
-                    onAppleSignInSuccess?(.authenticated)
+                    onAppleSignInSuccess?(.authenticated, nil, nil, authDataResult.email)
                 }
             } catch {
                 print("Apple sign-in failed:", error)

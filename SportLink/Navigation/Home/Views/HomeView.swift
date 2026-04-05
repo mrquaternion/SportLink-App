@@ -12,7 +12,6 @@ struct HomeView: View {
     @Environment(\.colorScheme) var colourScheme
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
     @EnvironmentObject var notiService: NotificationService
-    @EnvironmentObject var locationDataService: LocationService
     @EnvironmentObject var session: UserSession
     
     var unreadCount: Int {
@@ -83,59 +82,6 @@ struct HomeView: View {
                 .ignoresSafeArea()
                 .shadow(color: .black.opacity(0.15), radius: 5)
         )
-    }
-}
-
-struct BestStatsView: View {
-    @EnvironmentObject var session: UserSession
-    
-    var body: some View {
-        VStack {
-            ZStack {
-                NavigationLink {
-                    StatisticsView(userSession: session)
-                        .environmentObject(session)
-                } label: {
-                    ProfilePictureDisplay(image: session.avatar, size: 150, overlayContent: {
-                        Image(systemName: "person.crop.circle.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundColor(.secondary)
-                    })
-                }
-                .buttonStyle(.plain)
-                
-                let height: CGFloat = 200
-                ProgressBar(
-                    points: $session.bestStats.points,
-                    levelProgress: $session.bestStats.levelThreshold,
-                    sport: $session.bestStats.sport,
-                    epaisseurBarreGrise: 6,
-                    longueurDash: 2,
-                    dashGap: 11,
-                    hauteurRectangleOverlay: height + 32
-                )
-                .frame(height: height)
-            }
-            .padding(.bottom)
-            
-            VStack(spacing: 6) {
-                (
-                    Text("level".localizedFirstCapitalized)
-                    +
-                    Text(" \(session.bestStats.level): \(session.bestStats.sport.displayName.localizedCapitalized)")
-                )
-                .font(.title2.weight(.bold))
-                
-                (
-                    Text("this_is_your_most".localizedFirstCapitalized) +
-                    Text("click_on_the_image".localizedFirstCapitalized)
-                )
-                .font(.system(size: 15, weight: .light))
-                .multilineTextAlignment(.center)
-            }
-            .frame(width: UIScreen.main.bounds.width * 0.7)
-        }
     }
 }
 

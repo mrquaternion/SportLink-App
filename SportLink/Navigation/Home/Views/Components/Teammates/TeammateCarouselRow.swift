@@ -83,7 +83,7 @@ struct TeammateRow: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Text(info.fullName.split(separator: " ")[0])
+                Text(info.firstName)
                     .font(.footnote.weight(.medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -174,7 +174,8 @@ struct EmptyTeammateRow: View {
 #Preview {
     let teammate = TeammateProfileData(
         id: "1",
-        fullName: "Mathias",
+        firstName: "Mathias",
+        lastName: "",
         image: nil,
         city: nil,
         bio: nil,

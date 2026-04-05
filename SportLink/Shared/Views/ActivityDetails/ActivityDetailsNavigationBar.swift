@@ -35,9 +35,6 @@ struct ActivityDetailsNavigationBar: View {
                     
                     if !hideEditableButton {
                         boutonParametres
-                    } else { // Pour balancer le titre
-                        HStack { EmptyView() }
-                            .frame(width: 36, height: 36)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -117,4 +114,5 @@ struct ActivityDetailsNavigationBar: View {
 
 #Preview {
     ActivityDetailsNavigationBar(headerOpacity: .constant(1.0), title: "Soccer", openAddAPhotoView: .constant(false), afterTapOptions: {}, closeDetails: {})
+        .hideEditableButton(false)
 }

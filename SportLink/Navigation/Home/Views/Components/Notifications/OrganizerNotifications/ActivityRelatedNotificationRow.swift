@@ -15,9 +15,7 @@ struct ActivityRelatedNotificationRow: View {
     let activity: Activity
     
     private var parkName: String {
-        let (_, parcOpt) = activitiesVM.infrastructureAndPark(for: activity.infrastructureID)
-        guard let parc = parcOpt, let name = parc.name, !name.isEmpty else { return "Unknown park" }
-        return name
+        return activity.location.parkName
     }
     
     private var greetingTitle: String {

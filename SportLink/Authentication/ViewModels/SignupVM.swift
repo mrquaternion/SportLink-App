@@ -28,6 +28,7 @@ final class SignupVM: ObservableObject {
     @Published var passwordConfirmError: String? = nil
     
     @Published var hasSignedUpWithEmail: Bool = false
+    @Published var onboardingStartStep: SignUpStep = .identification
 
     func signupFirebase() async -> Bool {
         guard verifyTextFields() else { return false }
@@ -70,6 +71,56 @@ final class SignupVM: ObservableObject {
             print("Erreur enregistrement profil : \(error.localizedDescription)")
         }
     }
+
+    func configureOnboardingStart(firstname: String? = nil, lastname: String? = nil) {
+        let cleanedFirstname = firstname?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedLastname = lastname?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let cleanedFirstname, !cleanedFirstname.isEmpty {
+            self.firstname = cleanedFirstname.localizedCapitalized
+        }
+
+        if let cleanedLastname, !cleanedLastname.isEmpty {
+            self.lastname = cleanedLastname.localizedCapitalized
+        }
+
+        onboardingStartStep = self.firstname.isEmpty || self.lastname.isEmpty
+            ? .identification
+            : .favouriteSports
+    }
+
+    func configureAppleOnboarding(
+        firstname: String?,
+        lastname: String?,
+        fallbackEmail: String?
+    ) {
+        let cleanedFirstname = firstname?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedLastname = lastname?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedEmail = fallbackEmail?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let cleanedFirstname, !cleanedFirstname.isEmpty {
+            self.firstname = cleanedFirstname.localizedCapitalized
+        } else if let cleanedEmail, !cleanedEmail.isEmpty {
+            self.firstname = SignupVM.derivedFirstname(from: cleanedEmail)
+        }
+
+        if let cleanedLastname, !cleanedLastname.isEmpty {
+            self.lastname = cleanedLastname.localizedCapitalized
+        } else {
+            self.lastname = ""
+        }
+
+        if let cleanedEmail, !cleanedEmail.isEmpty {
+            self.email = cleanedEmail
+        }
+
+        onboardingStartStep = .favouriteSports
+    }
     
     func resetFields() {
         email = ""
@@ -91,6 +142,7 @@ final class SignupVM: ObservableObject {
         availabilities = [:]
         picture = nil
         hasSignedUpWithEmail = false
+        onboardingStartStep = .identification
         resetErrors()
     }
     
@@ -115,6 +167,17 @@ final class SignupVM: ObservableObject {
         return emailError == nil
             && passwordError == nil
             && passwordConfirmError == nil
+    }
+
+    private static func derivedFirstname(from email: String) -> String {
+        let localPart = email.split(separator: "@").first.map(String.init) ?? email
+        let tokens = localPart
+            .split(whereSeparator: { ".-_+".contains($0) })
+            .map(String.init)
+            .filter { !$0.isEmpty }
+
+        let preferredToken = tokens.first ?? localPart
+        return preferredToken.localizedCapitalized
     }
 }
 

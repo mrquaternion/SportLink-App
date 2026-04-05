@@ -13,19 +13,32 @@ struct SportsSelectionView: View {
     
     @ObservedObject var vm: SignupVM
     @Binding var steps: [SignUpStep]
+    let showsBackButton: Bool
+
+    init(
+        vm: SignupVM,
+        steps: Binding<[SignUpStep]>,
+        showsBackButton: Bool = true
+    ) {
+        self.vm = vm
+        self._steps = steps
+        self.showsBackButton = showsBackButton
+    }
 
     var body: some View {
         VStack {
             VStack(spacing: 0) {
                 /// Back button
                 HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "arrow.left")
-                            .font(.title2)
-                            .tint(.primary)
+                    if showsBackButton {
+                        Button { dismiss() } label: {
+                            Image(systemName: "arrow.left")
+                                .font(.title2)
+                                .tint(.primary)
+                        }
+                        .frame(height: 30)
+                        .padding(.vertical)
                     }
-                    .frame(height: 30)
-                    .padding(.vertical)
                     
                     Spacer()
                 }

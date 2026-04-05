@@ -1,5 +1,5 @@
 //
-//  GestionnaireLocalisation.swift
+//  LocalizationManager.swift
 //  SportLink
 //
 //  Créé par Mathias La Rochelle le 21 juin 2025.
@@ -9,16 +9,11 @@ import Foundation
 import CoreLocation
 
 class LocalizationManager: NSObject, CLLocationManagerDelegate, ObservableObject {
-    // MARK: Singleton
     static let shared = LocalizationManager()
-
-    // MARK: Objet qui donne accès aux services de localisation
-    private let gestionnaire = CLLocationManager()
+    private let manager = CLLocationManager()
+    private var authorizationContinuation: CheckedContinuation<Void, Error>?
+    private var locationContinuation: CheckedContinuation<CLLocation, Error>?
     
-    // MARK: Objet de continuation pour la récupération asynchrone
-    private var continuation: CheckedContinuation<CLLocation, Error>?
-    
-    // MARK: Position utilisateur disponible en tout temps
     @Published var location: CLLocation? = {
         if let coord = UserDefaults.standard.lastPosition {
             return CLLocation(latitude: coord.latitude, longitude: coord.longitude)
@@ -31,56 +26,72 @@ class LocalizationManager: NSObject, CLLocationManagerDelegate, ObservableObject
         }
     }
     
-    // MARK: Récupération asynchrone de la position actuelle
     var currentLocation: CLLocation {
         get async throws {
-            if self.continuation != nil {
-                self.continuation?.resume(throwing: ErreurLocalisation.continuationRemplacee)
-                self.continuation = nil
+            if self.locationContinuation != nil {
+                self.locationContinuation?.resume(throwing: LocalizationError.replacedContinuation)
+                self.locationContinuation = nil
             }
             
             return try await withCheckedThrowingContinuation { continuation in
-                self.continuation = continuation
-                gestionnaire.requestLocation()
+                self.locationContinuation = continuation
+                manager.requestLocation()
             }
         }
     }
     
-    // MARK: Initialisation avec délégation
     override init() {
         super.init()
-        gestionnaire.delegate = self
+        manager.delegate = self
     }
     
-    enum ErreurLocalisation: String, Error {
-        case continuationRemplacee = "La continuation a été remplacée."
-        case localisationIntrouvable = "Aucune localisation utilisateur trouvée."
-    }
-    
-    func verifyAuthorization() {
-        switch gestionnaire.authorizationStatus {
+    func verifyAuthorization() async throws {
+        switch manager.authorizationStatus {
         case .notDetermined:
-            gestionnaire.requestWhenInUseAuthorization()
+            try await withCheckedThrowingContinuation { continuation in
+                self.authorizationContinuation = continuation
+                manager.requestWhenInUseAuthorization()
+            }
+        case .denied, .restricted:
+            throw LocalizationError.permissionDenied
         default:
             return
         }
     }
     
-    // MARK: Méthodes déléguées
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways:
+            authorizationContinuation?.resume()
+            authorizationContinuation = nil
+        case .denied, .restricted:
+            authorizationContinuation?.resume(throwing: LocalizationError.permissionDenied)
+            authorizationContinuation = nil
+        default:
+            break
+        }
+    }
+    
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         if let derniere = locations.last {
             Task { @MainActor in
                 self.location = derniere
             }
-            continuation?.resume(returning: derniere)
-            continuation = nil
+            locationContinuation?.resume(returning: derniere)
+            locationContinuation = nil
         } else {
-            continuation?.resume(throwing: ErreurLocalisation.localisationIntrouvable)
+            locationContinuation?.resume(throwing: LocalizationError.noLocationFound)
         }
     }
     
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        continuation?.resume(throwing: error)
-        continuation = nil
+        locationContinuation?.resume(throwing: error)
+        locationContinuation = nil
+    }
+    
+    enum LocalizationError: String, Error {
+        case replacedContinuation = "Continuation has been replaced."
+        case noLocationFound = "No user location found."
+        case permissionDenied = "Localization permission has been diened."
     }
 }

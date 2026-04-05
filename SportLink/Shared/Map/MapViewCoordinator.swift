@@ -17,6 +17,10 @@ class MapViewCoordinator: NSObject, MKMapViewDelegate {
     
     /// Check if we have to hide the polygon a selected park because the region span is too large
     func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+        DispatchQueue.main.async {
+            self.parent.cameraMapRegion = mapView.region
+        }
+
         // if a park has been selected
         guard let park = parent.selectedPark else { return }
 

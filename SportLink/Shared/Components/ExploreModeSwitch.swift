@@ -17,14 +17,14 @@ struct DiscoverModeSwitch: View {
     @Binding var displayMode: DisplayMode
     
     let buttonWidth: CGFloat = 90
-    let buttonHeight: CGFloat = 45
+    let buttonHeight: CGFloat
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: buttonHeight / 2)
-                .fill(.thinMaterial)
+                .fill(.regularMaterial)
                 .frame(width: buttonWidth * 2 + 30, height: buttonHeight)
-                .shadow(color: .black.opacity(0.4), radius: 1.5, x: 0, y: 1)
+                .shadow(radius: 1.4, y: 0.7)
 
             HStack {
                 RoundedRectangle(cornerRadius: buttonHeight / 2)
@@ -68,5 +68,5 @@ struct DiscoverModeSwitch: View {
 }
 
 #Preview {
-    DiscoverModeSwitch(displayMode: .constant(.map))
+    DiscoverModeSwitch(displayMode: .constant(.map), buttonHeight: 45)
 }

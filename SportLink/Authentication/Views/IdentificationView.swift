@@ -7,25 +7,45 @@
 
 import SwiftUI
 
+enum Walkthrough: Hashable {
+    case search
+    case meet
+    case play
+}
+
 enum SignUpStep: Hashable {
     case identification
     case favouriteSports
     case availabilities
     case profilePicture
     case completion
+    case walkthrough(Walkthrough)
 }
 
 struct IdentificationView: View {
     @ObservedObject var vm: SignupVM
+    let initialStep: SignUpStep
 
     let onCancel: () -> Void
     let onComplete: () -> Void
 
     @State private var steps: [SignUpStep] = []
 
+    init(
+        vm: SignupVM,
+        initialStep: SignUpStep = .identification,
+        onCancel: @escaping () -> Void,
+        onComplete: @escaping () -> Void
+    ) {
+        self.vm = vm
+        self.initialStep = initialStep
+        self.onCancel = onCancel
+        self.onComplete = onComplete
+    }
+
     var body: some View {
         NavigationStack(path: $steps) {
-            IdentificationStepView(vm: vm, steps: $steps)
+            rootView
                 .navigationDestination(for: SignUpStep.self) { step in
                     switch step {
                     case .identification:
@@ -37,11 +57,45 @@ struct IdentificationView: View {
                     case .profilePicture:
                         ProfilePictureView(vm: vm, steps: $steps)
                     case .completion:
-                        SignupCompletionView(vm: vm, steps: $steps, onComplete: onComplete)
+                        SignupCompletionView(vm: vm, steps: $steps)
+                    case .walkthrough(let w):
+                        switch w {
+                        case .search:
+                            SearchWalkthroughScreen(steps: $steps)
+                        case .meet:
+                            MeetWalkthroughScreen(steps: $steps)
+                        case .play:
+                            PlayWalkthroughScreen(vm: vm, onComplete: onComplete)
+                        }
                     }
                 }
                 .toolbar { closeToolbarContent }
                 .background(.customBackground)
+        }
+    }
+
+    @ViewBuilder
+    private var rootView: some View {
+        switch initialStep {
+        case .identification:
+            IdentificationStepView(vm: vm, steps: $steps)
+        case .favouriteSports:
+            SportsSelectionView(vm: vm, steps: $steps, showsBackButton: false)
+        case .availabilities:
+            AvailabilitySelectionView(vm: vm, steps: $steps)
+        case .profilePicture:
+            ProfilePictureView(vm: vm, steps: $steps)
+        case .completion:
+            SignupCompletionView(vm: vm, steps: $steps)
+        case .walkthrough(let w):
+            switch w {
+            case .search:
+                SearchWalkthroughScreen(steps: $steps)
+            case .meet:
+                MeetWalkthroughScreen(steps: $steps)
+            case .play:
+                PlayWalkthroughScreen(vm: vm, onComplete: onComplete)
+            }
         }
     }
 

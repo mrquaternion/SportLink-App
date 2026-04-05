@@ -37,7 +37,7 @@ struct BookingsView: View {
     @StateObject private var goingActivitiesVM: GoingActivitiesVM
     @StateObject private var bookmarkedActivitiesVM: BookmarkedActivitiesVM
     
-    init(locationService: LocationService, activityService: ActivityService, session: UserSession) {
+    init(activityService: ActivityService, session: UserSession) {
         self._hostingActivitiesVM = StateObject(wrappedValue: HostingActivitiesVM(
             serviceActivites: activityService,
         ))
@@ -178,7 +178,6 @@ struct BookingsView: View {
 
 #Preview {
     BookingsView(
-        locationService: PreviewDependencies.locationService,
         activityService: PreviewDependencies.activityService,
         session: PreviewDependencies.userSession
     )

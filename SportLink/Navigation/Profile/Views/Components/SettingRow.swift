@@ -72,16 +72,14 @@ private struct SettingRowBase: View {
     
     var body: some View {
         GestureButtonScrollView(
-            actionAppui: {
-                withAnimation {
-                    isPressed = true
-                    action()
-                }
-            },
+            actionAppui: { withAnimation { isPressed = true } },
             tempsAppuiLong: 0,
             actionAppuiLong: {},
             actionFin: { withAnimation { isPressed = false } },
-            actionRelachement: { isPressed = true }
+            actionRelachement: {
+                isPressed = false
+                action()
+            }
         ) {
             HStack(spacing: 10) {
                 Text(title.localizedFirstCapitalized)

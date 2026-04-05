@@ -12,7 +12,7 @@ import CoreLocation
 struct PhotoPreviewView: View {
     let image: IdentifiableImage
     let exifData: ExifData
-    let infra: Infrastructure
+    let location: LocationSnapshot
     let onDismiss: () -> Void
     
     static let API_URL = "https://fastapi-ml-model-service-121917133535.us-east1.run.app/validation"
@@ -95,7 +95,7 @@ struct PhotoPreviewView: View {
                         }
                         
                         isBeingSubmit = true
-                        let result = await submitForReview(image: image.uiImage, exif: exifData, infra: infra)
+                        let result = await submitForReview(image: image.uiImage, exif: exifData, location: location)
                         switch result {
                         case .success:
                             hasSucceeded = true
@@ -146,9 +146,9 @@ struct PhotoPreviewView: View {
         }
     }
     
-    private func submitForReview(image: UIImage, exif: ExifData, infra: Infrastructure) async -> HTTPResponseType {
+    private func submitForReview(image: UIImage, exif: ExifData, location: LocationSnapshot) async -> HTTPResponseType {
         do {
-            let request = try await sendRequest(image: image, exif: exif, infra: infra)
+            let request = try await sendRequest(image: image, exif: exif, location: location)
             let (data, response) = try await URLSession.shared.data(for: request)
             
             guard let httpResponse = response as? HTTPURLResponse else { return .networkError }
@@ -165,7 +165,7 @@ struct PhotoPreviewView: View {
         }
     }
     
-    private func sendRequest(image: UIImage, exif: ExifData, infra: Infrastructure) async throws -> URLRequest {
+    private func sendRequest(image: UIImage, exif: ExifData, location: LocationSnapshot) async throws -> URLRequest {
         guard let imageData = image.jpegData(compressionQuality: 0.9) else { throw URLError(.cannotDecodeContentData) }
         
         let url = URL(string: Self.API_URL)!
@@ -199,12 +199,11 @@ struct PhotoPreviewView: View {
         body.append("\r\n".data(using: .utf8)!)
         
         // infrastructure
-        guard let sport = infra.sports.first else { throw URLError(.cannotDecodeContentData) }
         let infraData = [
-            "infra_id": String(infra.id),
-            "sport": sport.rawValue,
-            "lat": String(infra.coordinates.latitude),
-            "lon": String(infra.coordinates.longitude),
+            "infra_id": location.infrastructureId,
+            "sport": location.sport,
+            "lat": String(location.latitude),
+            "lon": String(location.longitude),
         ]
         let infraDataJSON = try JSONSerialization.data(withJSONObject: infraData)
         
@@ -275,7 +274,7 @@ enum HTTPResponseType: Equatable {
         PhotoPreviewView(
             image: IdentifiableImage(uiImage: UIImage(named: "baseball-min")!),
             exifData: ExifData(image: UIImage(named: "baseball-min")!),
-            infra: Infrastructure(id: "076-0094", parkIndex: "0256-000", coordinates: sampleLocation, sports: [.soccer]),
+            location: LocationSnapshot.mockSample,
             onDismiss: {}
         )
     }

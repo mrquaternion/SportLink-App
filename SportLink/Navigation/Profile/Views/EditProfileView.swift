@@ -1,4 +1,4 @@
-//
+    //
 //  EditProfileView.swift
 //  SportLink
 //
@@ -13,17 +13,23 @@ import Flow
     @Environment(\.dismiss) var dismiss
     
     @StateObject var editProfileVM: EditProfileVM
+    @StateObject private var cameraManager = CameraManager(rotateCapturedImage: false)
     
     @State private var errorMessage = ""
     @State private var showErrorMessage = false
     
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showPhotoSourceDialog = false
+    @State private var showPhotoLibraryPicker = false
+    @State private var showCameraCapture = false
     
     @State private var isOverlayActive = false
     @State private var editingDay: DayOfWeek? = nil
     @State private var editingIndex: Int? = nil
     @State private var tempStart = Date()
     @State private var tempEnd = Date()
+    
+    @State private var isSaving = false
     
     private let minSlotGap: TimeInterval = 60
     private static let topID = "errorMessage"
@@ -57,6 +63,39 @@ import Flow
         .onAppear { editProfileVM.startEdition() }
         .onChange(of: selectedPhotoItem) { _, newItem in
             Task { await loadSelectedPhoto(from: newItem) }
+        }
+        .confirmationDialog(
+            "",
+            isPresented: $showPhotoSourceDialog,
+            titleVisibility: .hidden
+        ) {
+            Button("take_picture".localizedFirstCapitalized) {
+                showCameraCapture = true
+            }
+
+            Button("choose_existing".localizedFirstCapitalized) {
+                showPhotoLibraryPicker = true
+            }
+            
+            if editProfileVM.tempUserProfilePicture != nil {
+                Button("remove".localizedFirstCapitalized, role: .destructive) {
+                    selectedPhotoItem = nil
+                    editProfileVM.tempUserProfilePicture = nil
+                }
+            }
+
+            Button("Cancel", role: .cancel) { }
+        }
+        .photosPicker(
+            isPresented: $showPhotoLibraryPicker,
+            selection: $selectedPhotoItem,
+            matching: .images
+        )
+        .fullScreenCover(isPresented: $showCameraCapture) {
+            ProfilePictureCameraCaptureView(cameraManager: cameraManager) { capturedImage in
+                editProfileVM.tempUserProfilePicture = capturedImage
+                selectedPhotoItem = nil
+            }
         }
     }
     
@@ -105,8 +144,14 @@ import Flow
             Text("edit".localizedFirstCapitalized)
                 .font(.headline)
             
-            Button(action: { save() }) {
-                Text("save".localizedFirstCapitalized)
+            Group {
+                if isSaving {
+                    ProgressView()
+                } else {
+                    Button(action: { save() }) {
+                        Text("save".localizedFirstCapitalized)
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             .fontWeight(.medium)
@@ -176,10 +221,17 @@ import Flow
     
     private var avatarSection: some View {
         let currentProfileImage = editProfileVM.tempUserProfilePicture
-        
-        return PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+        let initials = profilePictureInitials(
+            firstname: editProfileVM.tempUserFirstname,
+            lastname: editProfileVM.tempUserLastname
+        )
+
+        return Button {
+            showPhotoSourceDialog = true
+        } label: {
             ProfilePictureDisplay(image: currentProfileImage, size: 96, overlayContent: {
-                Image(systemName: "person.crop.circle.badge.plus")
+                Text(initials)
+                    .foregroundStyle(.secondary)
                     .font(.system(size: 42))
             })
             .overlay(alignment: .bottomTrailing) {
@@ -193,7 +245,7 @@ import Flow
             }
             .frame(width: 96, height: 96)
         }
-        .tint(.secondary)
+        .buttonStyle(.plain)
     }
     
     private var favouriteSportsSection: some View {
@@ -269,12 +321,17 @@ import Flow
     
     private func save() {
         Task {
+            isSaving = true
             let result = await editProfileVM.saveEdition()
             
             switch result {
             case .success:
-                dismiss()
+                isSaving = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    dismiss()
+                }
             case .failure(let error):
+                isSaving = false
                 if let error = error as? ProfileValidationError {
                     errorMessage = error.message.localizedFirstCapitalized
                 } else {

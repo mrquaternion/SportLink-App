@@ -45,10 +45,8 @@ struct MessageView: View {
                     ZStack {
                         if renderModel.showAvatar {
                             ProfilePictureDisplay(image: getSenderImage(message.senderId.value), size: 28, overlayContent: {
-                                Image(systemName: "person.crop.circle.fill")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .symbolRenderingMode(.palette)
+                                Text(getSenderInitials(message.senderId.value))
+                                    .font(.caption.weight(.semibold))
                                     .foregroundStyle(.white, Color(.systemGray2))
                             })
                         }
@@ -165,6 +163,15 @@ struct MessageView: View {
             return nil
         }
         return senderInfo.name
+    }
+
+    private func getSenderInitials(_ senderId: String) -> String {
+        guard let senderName = getSenderName(senderId) else {
+            return "?"
+        }
+
+        let initials = profilePictureInitials(from: senderName)
+        return initials.isEmpty ? "?" : initials
     }
     
 }

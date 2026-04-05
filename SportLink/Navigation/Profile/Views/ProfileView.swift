@@ -164,9 +164,8 @@ struct ProfileView: View {
             HStack(spacing: 24) {
                 // avatar
                 ProfilePictureDisplay(image: avatar, size: 96, overlayContent: {
-                    Image(systemName: "person.crop.circle.fill")
-                        .resizable()
-                        .scaledToFit()
+                    Text(profilePictureInitials(firstname: firstname, lastname: lastname))
+                        .font(.system(size: 42))
                         .foregroundColor(.secondary)
                 })
                 

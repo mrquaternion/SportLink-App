@@ -13,7 +13,12 @@ struct ActivityDTO: Identifiable, Codable {
     
     var title: String
     var organizerId: String
-    var infrastructureId: String
+    var location: LocationSnapshot?
+    var infrastructureId: String?
+    var parkId: String?
+    var parkName: String?
+    var latitude: Double?
+    var longitude: Double?
     var sport: String
     var date: TimeWindow
     var numberOfPlayers: Int
@@ -28,10 +33,19 @@ struct ActivityDTO: Identifiable, Codable {
 
 extension ActivityDTO {
     func toActivity() -> Activity {
+        let decodedLocation = location ?? LocationSnapshot(
+            infrastructureId: infrastructureId ?? "",
+            parkId: parkId ?? "",
+            parkName: parkName ?? "",
+            latitude: latitude ?? 0,
+            longitude: longitude ?? 0,
+            sport: sport
+        )
+
         var activity = Activity(
             title: self.title,
             organizerId: self.organizerId.toUserID,
-            infrastructureId: self.infrastructureId,
+            location: decodedLocation,
             sport: Sport.fromJSONName(self.sport),
             date: date.interval,
             numberOfPlayers: numberOfPlayers,

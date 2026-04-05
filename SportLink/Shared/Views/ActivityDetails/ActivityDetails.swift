@@ -42,10 +42,6 @@ struct ActivityDetails: View {
         return false
     }
     
-    private var infrastructureObject: Infrastructure? {
-        activitiesVM.infrastructureAndPark(for: activity.infrastructureID).0
-    }
-    
     var body: some View {
         ZStack {
             /// Interactive map
@@ -80,8 +76,9 @@ struct ActivityDetails: View {
             }
             .background(.customBackgroundSecond)
             .task {
-                infrastructureAssets = await activitiesVM.loadInfrastructureImages(for: activity.infrastructureID)
-                await activitiesVM.generatePreview(for: activity.infrastructureID)
+                infrastructureAssets = await activitiesVM.loadInfrastructureImages(for: activity)
+                let coordinates = CLLocationCoordinate2D(latitude: activity.location.latitude, longitude: activity.location.longitude)
+                await activitiesVM.generatePreview(coordinates: coordinates)
             }
             .confirmationDialog("settings_2".localizedFirstCapitalized, isPresented: $showSettingsDialog, titleVisibility: .visible) {
                 Button("edit_activity".localizedFirstCapitalized) { showEditView = true }
@@ -98,22 +95,10 @@ struct ActivityDetails: View {
                 }
             }
             .fullScreenCover(isPresented: $openAddAPhotoView, content: {
-                if let infrastructureObject {
-                    AddAPhotoView(infrastructure: infrastructureObject)
-                } else {
-                    ContentUnavailableView(
-                        "infrastructure_details".localizedFirstCapitalized,
-                        systemImage: "mappin.slash"
-                    )
-                }
+                AddAPhotoView(location: activity.location)
             })
             .onChange(of: activity) { _, _ in
                 refreshID = UUID()
-            }
-            .onChange(of: colourScheme) { _, _ in
-                Task { @MainActor in
-                    await activitiesVM.generatePreview(for: activity.infrastructureID)
-                }
             }
             .alert("delete_this_activity".localizedFirstCapitalized, isPresented: $confirmDeletion) {
                 Button("delete".localizedFirstCapitalized, role: .destructive) {
@@ -165,7 +150,6 @@ struct ActivityDetails_Previews: PreviewProvider {
             )
             .environmentObject(
                 ActivityDetailsVM(
-                    locationsService: PreviewDependencies.locationService,
                     session: PreviewDependencies.userSession,
                     activityService: PreviewDependencies.activityService
                 )

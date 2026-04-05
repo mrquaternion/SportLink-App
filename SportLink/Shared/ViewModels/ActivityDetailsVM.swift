@@ -16,7 +16,6 @@ class ActivityDetailsVM: ObservableObject {
     private let userService = UserService.shared
     
     private let session: UserSession
-    private let locationService: LocationService
     private let activityService: ActivityService
     
     private var cancellables: Set<AnyCancellable> = []
@@ -27,11 +26,9 @@ class ActivityDetailsVM: ObservableObject {
     private var participantInfoCache: [String: ParticipantInfo] = [:]
     
     init(
-        locationsService: LocationService,
         session: UserSession,
         activityService: ActivityService
     ) {
-        self.locationService = locationsService
         self.session = session
         self.activityService = activityService
         self.favorites = Set(session.user?.bookmarkedActivities.map(\.value) ?? [])
@@ -106,13 +103,9 @@ class ActivityDetailsVM: ObservableObject {
     }
     
     func distanceFromUser(for activity: Activity) -> String {
-        guard
-            let userLoc = locationManager.location?.coordinate,
-            let infraCoords = locationService.infrastructure(for: activity.infrastructureID)?.coordinates
-        else {
-            return ""
-        }
+        guard let userLoc = locationManager.location?.coordinate else { return "" }
         
+        let infraCoords = CLLocationCoordinate2D(latitude: activity.location.latitude, longitude: activity.location.longitude)
         let dist = distanceBetweenCoordinates(
             position1: userLoc,
             position2: infraCoords
@@ -120,33 +113,12 @@ class ActivityDetailsVM: ObservableObject {
         return formatDistance(dist)
     }
     
-    func infrastructureAndPark(for infraId: String) -> (Infrastructure?, Park?) {
-        let parkForActivity = locationService.park(for: infraId)
-        let infrastructureForActivity = locationService.infrastructure(for: infraId)
-        
-        return (infrastructureForActivity, parkForActivity)
-    }
-    
-    func infrastructureCoordinates(for infraID: String) -> CLLocationCoordinate2D {
-        guard let infrastructure = locationService.infrastructure(for: infraID) else { return CLLocationCoordinate2D() }
-        
-        return CLLocationCoordinate2D(
-            latitude: infrastructure.coordinates.latitude,
-            longitude: infrastructure.coordinates.longitude
-        )
-    }
-    
-    func infrastructureRegion(for infraID: String) async -> MKCoordinateRegion {
-        guard
-            let infrastructure = locationService.infrastructure(for: infraID),
-            let userLocation = await resolveUserCoordinate()
-        else {
-            return MKCoordinateRegion()
-        }
+    func infrastructureRegion(for infraLocation: CLLocationCoordinate2D) async -> MKCoordinateRegion {
+        guard let userLocation = await resolveUserCoordinate() else { return MKCoordinateRegion() }
         
         let coords: [CLLocationCoordinate2D] = [
             userLocation,
-            infrastructure.coordinates
+            infraLocation
         ].compactMap { $0 }
         
         
@@ -160,179 +132,35 @@ class ActivityDetailsVM: ObservableObject {
         }
     }
     
-    func loadInfrastructureImages(for infraID: String) async -> [InfrastructureImageAsset] {
+    func loadInfrastructureImages(for activity: Activity) async -> [InfrastructureImageAsset] {
+        let infraID = activity.location.infrastructureId
+        let sport = Sport.fromJSONName(activity.sport)
         if let cached = infrastructureImagesCache[infraID] {
             return cached
         }
-
-        let (infra, _) = infrastructureAndPark(for: infraID)
-        guard let infra else { return [] }
         
         let result: [InfrastructureImageAsset]
         do {
             let idsAndImages = try await FirestoreStorageInfrastructureRepository.shared.fetchInfrastructurePhotos(for: infraID)
             
             if idsAndImages.isEmpty {
-                result = [.placeholder(sport: infra.sports.first)]
+                result = [.placeholder(sport: sport)]
             } else {
                 result = idsAndImages.map {
                     .remote(id: $0.0, image: $0.1)
                 }
             }
         } catch {
-            result = [.placeholder(sport: infra.sports.first)]
+            result = [.placeholder(sport: sport)]
         }
 
         infrastructureImagesCache[infraID] = result
         return result
     }
     
-    @discardableResult
-    func generatePreview(for infraId: String) async -> Bool {
-        let utilisateurCoord = await resolveUserCoordinate()
-        
-        return await withCheckedContinuation { continuation in
-            let options = MKMapSnapshotter.Options()
-            
-            guard let infrastructure = locationService.infrastructure(for: infraId) else {
-                continuation.resume(returning: false)
-                return
-            }
-    
-            let coords: [CLLocationCoordinate2D] = [
-                utilisateurCoord,
-                infrastructure.coordinates
-            ].compactMap { $0 }
-            
-            if let region = computedBoundingRegion(coords, facteur: 2.0) {
-                options.region = region
-            } else {
-                let centre = utilisateurCoord ?? infrastructure.coordinates
-                options.region = MKCoordinateRegion(
-                    center: centre,
-                    span: MKCoordinateSpan(latitudeDelta: 0.025, longitudeDelta: 0.025)
-                )
-            }
-            
-            options.size = CGSize(width: UIScreen.main.bounds.width - 40, height: 240) // -40 est pour retirer 20px de chaque coté une fois dans la vue
-            options.scale = UIScreen.main.scale
-            options.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
-            options.pointOfInterestFilter = .excludingAll
-            
-            MKMapSnapshotter(options: options).start(with: .main) { capture, erreur in
-                guard let capture = capture, erreur == nil else { return }
-                let image = capture.image
-                
-                UIGraphicsBeginImageContextWithOptions(image.size, true, image.scale)
-                
-                image.draw(at: .zero)
-                
-                // MARK: INFRASTRUCTURE
-                let pointInfra = capture.point(for: infrastructure.coordinates)
-                
-                // Dimensions du marqueur
-                let largeurMarqueur: CGFloat = 40
-                let hauteurMarqueur: CGFloat = 27
-                let rayonCercle: CGFloat = 12
-                
-                let context = UIGraphicsGetCurrentContext()
-                context?.setShadow(offset: CGSize(width: 0, height: 2), blur: 4, color: UIColor.black.withAlphaComponent(0.3).cgColor)
-                
-                // Position du marqueur (centré horizontalement, pointe vers le bas)
-                let positionMarqueur = CGPoint(
-                    x: pointInfra.x - largeurMarqueur / 2,
-                    y: pointInfra.y - hauteurMarqueur
-                )
-                
-                // Créer le chemin du marqueur
-                let cheminMarqueur = UIBezierPath()
-                let centreMarqueur = CGPoint(
-                    x: positionMarqueur.x + largeurMarqueur / 2,
-                    y: positionMarqueur.y + rayonCercle
-                )
-                
-                // Cercle supérieur
-                cheminMarqueur.addArc(
-                    withCenter: centreMarqueur,
-                    radius: rayonCercle,
-                    startAngle: 0,
-                    endAngle: .pi * 2,
-                    clockwise: true
-                )
-                
-                // Pointe vers le bas
-                cheminMarqueur.move(to: CGPoint(x: centreMarqueur.x - 3, y: centreMarqueur.y + rayonCercle))
-                cheminMarqueur.addLine(to: CGPoint(x: centreMarqueur.x, y: positionMarqueur.y + hauteurMarqueur))
-                cheminMarqueur.addLine(to: CGPoint(x: centreMarqueur.x + 3, y: centreMarqueur.y + rayonCercle))
-                cheminMarqueur.close()
-                
-                // Dessiner le marqueur
-                UIColor.red.setFill()
-                cheminMarqueur.fill()
-                
-                context?.setShadow(offset: .zero, blur: 0, color: nil)
-                
-                // Dessiner l'icône du sport à l'intérieur
-                let configurationIcone = UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-                let iconeSport = UIImage(systemName: infrastructure.sports.first!.icon, withConfiguration: configurationIcone)?.withTintColor(.white, renderingMode: .alwaysOriginal)
-                
-                if let iconeSport = iconeSport {
-                    let positionIcone = CGPoint(
-                        x: centreMarqueur.x - iconeSport.size.width / 2,
-                        y: centreMarqueur.y - iconeSport.size.height / 2
-                    )
-                    iconeSport.draw(at: positionIcone)
-                }
-                
-                // MARK: UTILISATEUR
-                if let utilisateurCoord { // MERCI CHAT😍
-                    let pointUtilisateur = capture.point(for: utilisateurCoord)
-                    
-                    let rayonExterne: CGFloat = 10
-                    let rayonInterne: CGFloat = 7
-                    
-                    let centreUtilisateur = CGPoint(x: pointUtilisateur.x, y: pointUtilisateur.y)
-                    
-                    let context = UIGraphicsGetCurrentContext()
-                    context?.setShadow(offset: CGSize(width: 0, height: 2), blur: 4, color: UIColor.black.withAlphaComponent(0.3).cgColor)
-                    
-                    // Cercle externe blanc
-                    let cercleExterne = CGRect(
-                        x: centreUtilisateur.x - rayonExterne,
-                        y: centreUtilisateur.y - rayonExterne,
-                        width: rayonExterne * 2,
-                        height: rayonExterne * 2
-                    )
-                    
-                    // Cercle interne rouge
-                    let cercleInterne = CGRect(
-                        x: centreUtilisateur.x - rayonInterne,
-                        y: centreUtilisateur.y - rayonInterne,
-                        width: rayonInterne * 2,
-                        height: rayonInterne * 2
-                    )
-                    
-                    // Dessiner le cercle externe blanc
-                    UIColor.white.setFill()
-                    UIBezierPath(ovalIn: cercleExterne).fill()
-                    
-                    // Dessiner le cercle interne rouge
-                    UIColor.red.setFill()
-                    UIBezierPath(ovalIn: cercleInterne).fill()
-                    
-                    context?.setShadow(offset: .zero, blur: 0, color: nil)
-                }
-                
-                // Récupérer l'image finale
-                let imageFinale = UIGraphicsGetImageFromCurrentImageContext()
-                UIGraphicsEndImageContext()
-                
-                Task { @MainActor in
-                    self.snapshotImage = imageFinale
-                    continuation.resume(returning: imageFinale != nil)
-                }
-            }
-        }
+    func generatePreview(coordinates: CLLocationCoordinate2D) async {
+        let uiImage = await MapSnapshotGenerator.generateSnapshot(infrastructurePoint: coordinates)
+        self.snapshotImage = uiImage
     }
     
     private func resolveUserCoordinate() async -> CLLocationCoordinate2D? {

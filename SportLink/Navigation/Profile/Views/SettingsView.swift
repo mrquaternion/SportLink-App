@@ -43,6 +43,14 @@ struct SettingsView: View {
                     }
                 }
                 
+                settingsSection(title: "support") {
+                    SettingRow(title: "contact_us", actionType: .permanent()) {
+                        if let url = URL(string: "mailto:hello@sportlinkapp.ca") {
+                            UIApplication.shared.open(url)
+                        }
+                    }
+                }
+                
                 settingsSection(title: "legal") {
                     SettingRow(title: "privacy_policy", actionType: .navigationOpener) {
                     } destination: {
@@ -56,6 +64,15 @@ struct SettingsView: View {
                     SettingRow(title: "terms_of_service", actionType: .navigationOpener) {
                     } destination: {
                         WebView(url: URL(string: "https://sportlink-web.github.io/terms-and-conditions")!)
+                            .ignoresSafeArea()
+                    }
+                    
+                    Divider()
+                        .padding(.horizontal)
+                    
+                    SettingRow(title: "open_source_licenses", actionType: .navigationOpener) {
+                    } destination: {
+                        WebView(url: URL(string: "https://sportlink-web.github.io/open-source-licenses")!)
                             .ignoresSafeArea()
                     }
                 }

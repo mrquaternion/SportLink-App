@@ -83,12 +83,13 @@ struct OverlappingAvatars: View {
                 let grayValue = 0.25 + (Double(index) * 0.12)
                 let clamped = min(grayValue, 0.9)
                 
-                ProfilePictureDisplay(image: shown[index].image, size: size, overlayContent: {
-                    Image(systemName: "person.crop.circle.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(.white,  Color(white: clamped))
-                })
+                ProfilePictureDisplay(
+                    image: shown[index].image,
+                    size: size,
+                    fillColor: Color(white: clamped)
+                ) {
+                    Text(profilePictureInitials(firstname: shown[index].firstName, lastname: shown[index].lastName))
+                }
                 .overlay(
                     Circle()
                         .stroke(backgroundColour, lineWidth: 2)
@@ -149,7 +150,8 @@ extension View {
     let items = (1...90).map { index in
         TeammateProfileData(
             id: UUID().uuidString,
-            fullName: "User \(index)",
+            firstName: "User \(index)",
+            lastName: "",
             image: nil,
             city: nil,
             bio: nil,

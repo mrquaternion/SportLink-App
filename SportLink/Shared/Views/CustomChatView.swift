@@ -50,7 +50,7 @@ struct CustomChatView: View {
                             MessageView(
                                 message: message,
                                 renderModel: renderModel,
-                                participants: participants,
+                                participants: displayParticipants,
                                 contentWidth: scrollGeo.size.width
                             )
                             .id(message.id)
@@ -120,8 +120,9 @@ struct CustomChatView: View {
         let previousDay = previousMessage.map { Calendar.current.startOfDay(for: $0.timestamp) }
         let dateHeader = (previousDay == nil || previousDay != messageDay) ? messageDay : nil
 
-        let previousSameSender = previousMessageFromSameSender(before: index)
-        let startsSenderTimeGroup = previousSameSender == nil || !isCloseInTime(message, previousSameSender!)
+        let startsContinuousSenderGroup = previousMessage == nil ||
+            previousMessage?.senderId != message.senderId ||
+            !(previousMessage.map { isCloseInTime(message, $0) } ?? false)
 
         let endsContinuousSenderGroup = nextMessage == nil ||
             nextMessage?.senderId != message.senderId ||
@@ -131,24 +132,10 @@ struct CustomChatView: View {
             isFromAuthUser: isFromAuthUser,
             isFirstMessageInList: isFirstMessageInList,
             dateHeader: dateHeader,
-            showSenderName: !isFromAuthUser && startsSenderTimeGroup,
+            showSenderName: !isFromAuthUser && startsContinuousSenderGroup,
             showAvatar: !isFromAuthUser && endsContinuousSenderGroup,
             showTimestamp: endsContinuousSenderGroup
         )
-    }
-
-    private func previousMessageFromSameSender(before index: Int) -> ChatMessage? {
-        guard index > vm.chatMessages.startIndex else { return nil }
-
-        let senderId = vm.chatMessages[index].senderId
-        for candidateIndex in stride(from: index - 1, through: vm.chatMessages.startIndex, by: -1) {
-            let candidate = vm.chatMessages[candidateIndex]
-            if candidate.senderId == senderId {
-                return candidate
-            }
-        }
-
-        return nil
     }
 
     private func isCloseInTime(_ lhs: ChatMessage, _ rhs: ChatMessage) -> Bool {
@@ -156,29 +143,29 @@ struct CustomChatView: View {
     }
     
     private var navigationBar: some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 16) {
             Button(action: { dismiss() }) {
-                Label("back".localizedFirstCapitalized, systemImage: "chevron.left")
-                    .frame(width: 70, height: 24)
+                Image(systemName: "chevron.left")
             }
             .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity, alignment: .leading)
             
-            HStack(spacing: 8) {
+            
+            HStack(spacing: 12) {
                 navBarPPStack()
                 
-                Text("\(activity.title)".localizedFirstCapitalized)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(activity.title)".localizedFirstCapitalized)
+                        .font(.system(size: 17).weight(.semibold))
+                        .foregroundColor(.primary)
+                    Text("7 players")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             
-            HStack { }
-                .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
         .background(
             Color.customBackgroundComponent
                 .ignoresSafeArea()
@@ -222,7 +209,7 @@ struct CustomChatView: View {
         let participants = displayParticipants
         
         if participants.isEmpty {
-            ProfilePictureDisplay(image: nil, size: 24, overlayContent: {
+            ProfilePictureDisplay(image: nil, size: 28, overlayContent: {
                 Image(systemName: "person.crop.circle.fill")
                     .resizable()
                     .scaledToFit()
@@ -230,53 +217,42 @@ struct CustomChatView: View {
                     .foregroundStyle(.white, Color(.systemGray2))
             })
         } else if participants.count == 1 {
-            ProfilePictureDisplay(image: participants[0].image, size: 24, overlayContent: {
-                Image(systemName: "person.crop.circle.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .symbolRenderingMode(.palette)
+            ProfilePictureDisplay(image: participants[0].image, size: 28, overlayContent: {
+                Text(profilePictureInitials(from: participants[0].name))
                     .foregroundStyle(.white, Color(.systemGray2))
             })
         } else {
             ZStack {
-                Group {
-                    // bottom left
-                    VStack {
-                        Spacer()
-                        HStack {
-                            ProfilePictureDisplay(image: participants[0].image, size: 28, overlayContent: {
-                                Image(systemName: "person.crop.circle.fill")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .symbolRenderingMode(.palette)
-                                    .foregroundStyle(.white, Color(.systemGray2))
-                            })
-                            .overlay(
-                                Circle()
-                                    .stroke(.customBackgroundComponent, lineWidth: 2)
-                            )
-                            Spacer()
-                        }
-                    }
-                    .zIndex(1)
-                    
-                    // top right
-                    VStack {
-                        HStack {
-                            Spacer()
-                            ProfilePictureDisplay(image: participants[1].image, size: 28, overlayContent: {
-                                Image(systemName: "person.crop.circle.fill")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .symbolRenderingMode(.palette)
-                                    .foregroundStyle(.white, Color(.systemGray))
-                            })
-                        }
+                // bottom left
+                VStack {
+                    Spacer()
+                    HStack {
+                        ProfilePictureDisplay(image: participants[0].image, size: 28, overlayContent: {
+                            Text(profilePictureInitials(from: participants[0].name))
+                                .foregroundStyle(.white, Color(.systemGray2))
+                        })
+                        .overlay(
+                            Circle()
+                                .stroke(.customBackgroundComponent, lineWidth: 2)
+                        )
                         Spacer()
                     }
                 }
-                .frame(width: 40, height: 40)
+                .zIndex(1)
+                
+                // top right
+                VStack {
+                    HStack {
+                        Spacer()
+                        ProfilePictureDisplay(image: participants[1].image, size: 28, overlayContent: {
+                            Text(profilePictureInitials(from: participants[1].name))
+                                .foregroundStyle(.white, Color(.systemGray))
+                        })
+                    }
+                    Spacer()
+                }
             }
+            .frame(width: 40, height: 40)
         }
     }
 }
@@ -306,18 +282,7 @@ extension View {
 }
 
 #Preview {
-    let activity = Activity(
-        title: "wassup everyone",
-        organizerId: UserID(value: "demo"),
-        infrastructureId: "081-0090",
-        sport: .soccer,
-        date: DateInterval(start: .now, duration: 3600),
-        numberOfPlayers: 4,
-        players: User.mockSamples.map { UserID(value: $0.id!) },
-        description: "Rejoignez-nous pour un match de soccer amical dans une ambiance conviviale et sportive. Parfait pour tous les niveaux, venez jouer et vous amuser en équipe sur le terrain.",
-        status: .open,
-        areInvitationsOpen: true
-    )
+    let activity = Activity.mockSamples[0]
     
     let participants = [
         ParticipantInfo(id: UUID().uuidString, name: "Alexandre", image: UIImage(named: "Alexandre")),

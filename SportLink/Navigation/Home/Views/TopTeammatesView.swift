@@ -18,7 +18,8 @@ struct TeammateInfo: Identifiable {
 
 struct TeammateProfileData {
     let id: String
-    let fullName: String
+    let firstName: String
+    let lastName: String
     let image: UIImage?
     let city: String?
     let bio: String?
@@ -252,7 +253,8 @@ struct TopTeammatesView: View {
     let teammates = [
         TeammateProfileData(
             id: "1",
-            fullName: "Mathias",
+            firstName: "Mathias",
+            lastName: "",
             image: nil,
             city: nil,
             bio: nil,
@@ -263,7 +265,8 @@ struct TopTeammatesView: View {
         ),
         TeammateProfileData(
             id: "2",
-            fullName: "John",
+            firstName: "John",
+            lastName: "",
             image: nil,
             city: nil,
             bio: nil,
@@ -274,7 +277,8 @@ struct TopTeammatesView: View {
         ),
         TeammateProfileData(
             id: "3",
-            fullName: "Mark",
+            firstName: "Mark",
+            lastName: "",
             image: nil,
             city: nil,
             bio: nil,
@@ -285,7 +289,8 @@ struct TopTeammatesView: View {
         ),
         TeammateProfileData(
             id: "4",
-            fullName: "Mohammed",
+            firstName: "Mohammed",
+            lastName: "",
             image: nil,
             city: nil,
             bio: nil,
@@ -296,7 +301,8 @@ struct TopTeammatesView: View {
         ),
         TeammateProfileData(
             id: "5",
-            fullName: "Josh",
+            firstName: "Josh",
+            lastName: "",
             image: nil,
             city: nil,
             bio: nil,
@@ -307,7 +313,8 @@ struct TopTeammatesView: View {
         ),
         TeammateProfileData(
             id: "6",
-            fullName: "Elizabeth",
+            firstName: "Elizabeth",
+            lastName: "",
             image: nil,
             city: nil,
             bio: nil,

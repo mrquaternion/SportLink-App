@@ -8,20 +8,14 @@
 import SwiftUI
 
 enum PreviewDependencies {
-    @MainActor static let locationService = {
-        let service = LocationService()
-        service.loadData()
-        return service
-    }()
     @MainActor static let activityService = ActivityService()
     @MainActor static let userSession = {
-        let service = UserSession(locationsService: locationService)
+        let service = UserSession()
         service.user = User.mockSamples[0]
         service.activities = Activity.mockSamples
         return service
     }()
     @MainActor static let activityDetailsVM = ActivityDetailsVM(
-        locationsService: locationService,
         session: userSession,
         activityService: activityService
     )
@@ -29,12 +23,11 @@ enum PreviewDependencies {
 
 struct PreviewInjectionOptions: OptionSet {
     let rawValue: Int
-    static let locationService = PreviewInjectionOptions(rawValue: 1 << 0)
-    static let activityService = PreviewInjectionOptions(rawValue: 1 << 1)
-    static let userSession = PreviewInjectionOptions(rawValue: 1 << 2)
-    static let activityDetailsVM = PreviewInjectionOptions(rawValue: 1 << 3)
+    static let activityService = PreviewInjectionOptions(rawValue: 1 << 0)
+    static let userSession = PreviewInjectionOptions(rawValue: 1 << 1)
+    static let activityDetailsVM = PreviewInjectionOptions(rawValue: 1 << 2)
     
-    static let full: PreviewInjectionOptions = [.locationService, .activityService, .userSession, .activityDetailsVM]
+    static let full: PreviewInjectionOptions = [.activityService, .userSession, .activityDetailsVM]
 }
 
 extension View {
@@ -50,7 +43,6 @@ extension View {
     @MainActor
     func withPreviewDependencies(_ options: PreviewInjectionOptions = .full) -> some View {
         self
-            .applyIf(options.contains(.locationService)) { $0.environmentObject(PreviewDependencies.locationService) }
             .applyIf(options.contains(.activityService)) { $0.environmentObject(PreviewDependencies.activityService) }
             .applyIf(options.contains(.userSession)) { $0.environmentObject(PreviewDependencies.userSession) }
             .applyIf(options.contains(.activityDetailsVM)) { $0.environmentObject(PreviewDependencies.activityDetailsVM) }
@@ -112,7 +104,7 @@ extension Activity {
             Activity(
                 title: "Soccer for amateurs",
                 organizerId: UserID(value: "demo"),
-                infrastructureId: "081-0090",
+                location: LocationSnapshot.mockSample,
                 sport: .soccer,
                 date: DateInterval(start: .now, duration: 3600),
                 numberOfPlayers: 4,
@@ -124,7 +116,7 @@ extension Activity {
             Activity(
                 title: "Petanque",
                 organizerId: UserID(value: "demo"),
-                infrastructureId: "081-0090",
+                location: LocationSnapshot.mockSample,
                 sport: .petanque,
                 date: DateInterval(start: .now, duration: 3600),
                 numberOfPlayers: 4,
@@ -137,5 +129,18 @@ extension Activity {
         activities[0].id = UUID().uuidString
         activities[1].id = UUID().uuidString
         return activities
+    }
+}
+
+extension LocationSnapshot {
+    static var mockSample: LocationSnapshot {
+        LocationSnapshot(
+            infrastructureId: "1",
+            parkId: "1",
+            parkName: "Central Park",
+            latitude: 45,
+            longitude: -75,
+            sport: "soccer"
+        )
     }
 }

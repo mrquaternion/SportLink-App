@@ -12,6 +12,7 @@ struct MapViewRepresentable: UIViewRepresentable {
     let parks: [Park]
     let infrastructures: [Infrastructure]
     var userLocation: CLLocation?
+    @Binding var cameraMapRegion: MKCoordinateRegion?
     
     @Binding var initialCentering: Bool
     @Binding var requestRecentering: Bool
@@ -75,6 +76,16 @@ struct MapViewRepresentable: UIViewRepresentable {
 // MARK: Part 1
 extension MapViewCoordinator {
     func handleCenteringIfNeeded(_ mapView: MKMapView) {
+        if parent.initialCentering, let savedRegion = parent.cameraMapRegion {
+            mapView.setRegion(savedRegion, animated: false)
+
+            Task { @MainActor in
+                parent.initialCentering = false
+                parent.requestRecentering = false
+            }
+            return
+        }
+
         guard (parent.initialCentering || parent.requestRecentering),
               let loc = parent.userLocation else { return }
         

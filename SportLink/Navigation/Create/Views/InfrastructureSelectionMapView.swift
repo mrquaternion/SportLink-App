@@ -1,54 +1,116 @@
 //
-//  SwiftUIView.swift
+//  InfrastructureSelectionMapView.swift
 //  SportLink
 //
 //  Created by Mathias La Rochelle on 2025-07-04.
 //
 
 import SwiftUI
-import MapKit
+@_spi(Experimental) import MapboxMaps
 
 struct InfrastructureSelectionMapView: View {
-    @EnvironmentObject var emplacementsVM: LocationService
+    @EnvironmentObject var viewModel: CreateActivityVM
     
-    @State var location: CLLocation? = {
-        if let coord = UserDefaults.standard.lastPosition {
-            return CLLocation(latitude: coord.latitude, longitude: coord.longitude)
-        }
-        return nil
-    }()
+    @State var locationModel = LocationDataModel.createCore()
     
-    @State private var initialCentering = true
-    @State private var requestRecentering = false
-    @State private var selectedPark: Park?
-    @State private var currentSelectedInfrastructure: Infrastructure?
-    @State private var selectedMapType: MapType = .standard
-    @Binding var selectedSports: Set<String>
-    @Binding var selectedInfrastructure: Infrastructure?
+    private let controlButtonHeight: CGFloat = 45
+    private let annotationSize: CGFloat = 32
+    private let triangleYOffset: CGFloat = 14
     
     var body: some View {
-        MapViewRepresentable(
-            parks: emplacementsVM.parks,
-            infrastructures: emplacementsVM.infrastructures,
-            userLocation: location,
-            initialCentering: $initialCentering,
-            requestRecentering: $requestRecentering,
-            selectedPark: $selectedPark,
-            selectedInfrastructure: $currentSelectedInfrastructure,
-            selectedMapType: $selectedMapType,
-            selectedFilters: $selectedSports
-        )
-        .ignoresSafeArea(.all)
-        .onChange(of: currentSelectedInfrastructure?.id) {
-            selectedInfrastructure = currentSelectedInfrastructure
+        ParkInfrastructureMapCanvas(
+            viewport: Binding(
+                get: { viewModel.viewport },
+                set: { viewModel.viewport = $0 }
+            ),
+            locationModel: $locationModel,
+            selectedParkId: Binding(
+                get: { viewModel.selectedParkId },
+                set: { viewModel.selectedParkId = $0 }
+            ),
+            selectedInfrastructure: Binding(
+                get: { viewModel.selectedInfrastructure },
+                set: { viewModel.selectedInfrastructure = $0 }
+            ),
+            parks: viewModel.parks,
+            infrastructures: viewModel.infrastructures,
+            parkCameraRequestId: viewModel.parkCameraRequestId,
+            cameraBoundsOnLoading: viewModel.cameraBoundsOnLoading,
+            annotationSize: annotationSize,
+            triangleYOffset: triangleYOffset,
+            mapStyle: .outdoors,
+            ornamentOptions: OrnamentOptions(
+                scaleBar: ScaleBarViewOptions(visibility: .hidden),
+                compass: CompassViewOptions(visibility: .hidden),
+                logo: LogoViewOptions(position: .bottomLeading, margins: CGPoint(x: 5, y: 5)),
+                attributionButton: AttributionButtonOptions(position: .bottomLeading, margins: CGPoint(x: 90, y: 5), tintColor: UIColor(white: 0.4, alpha: 1))
+            ),
+            suspendParkDeselectionWhileInfrastructureSelected: true,
+            parkEventCount: { _ in 0 },
+            infrastructureEventCount: { _ in 0 },
+            parkMatchesSelectedSports: viewModel.parkMatchesSelectedSports,
+            infrastructureMatchesSelectedSports: viewModel.infrastructureMatchesSelectedSports,
+            onInitialMapLoad: performInitialMapLoad,
+            onSearchArea: viewModel.fetchParksOnSearch,
+            onSelectedParkChange: handleSelectedParkChange,
+            onCameraChanged: viewModel.cacheIdleCameraState,
+            onMapIdleShouldDeselectPark: viewModel.checkIfSelectedParkCanBeDeselected,
+            onParkCameraRequestHandled: viewModel.markParkCameraRequestHandled,
+            onDisappearCameraState: nil
+        ) { searchThisArea in
+            VStack {
+                SearchThisAreaButton(
+                    isLoading: $viewModel.isLoadingParks,
+                    height: controlButtonHeight,
+                    action: searchThisArea
+                )
+                Spacer()
+                HStack {
+                    Spacer()
+                    LocateMeButton(
+                        viewport: Binding(
+                            get: { viewModel.viewport },
+                            set: { viewModel.viewport = $0 }
+                        ),
+                        height: controlButtonHeight
+                    )
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 12)
         }
+    }
+    
+    private func performInitialMapLoad() async {
+        if await viewModel.prepareInjectedSelectionIfNeeded() {
+            return
+        }
+
+        do {
+            try await LocalizationManager.shared.verifyAuthorization()
+            let location = try await LocalizationManager.shared.currentLocation
+            await viewModel.fetchParksOnFirstMapLoadIfNeeded(currentLocation: location)
+        } catch {
+            print(error)
+        }
+    }
+    
+    private func handleSelectedParkChange(_ selectedParkId: Int32?) async {
+        guard let selectedParkId else {
+            viewModel.selectedInfrastructure = nil
+            viewModel.clearSelectedParkDetails()
+            return
+        }
+
+        if viewModel.selectedInfrastructure?.park_id != selectedParkId {
+            viewModel.selectedInfrastructure = nil
+        }
+
+        await viewModel.fetchInfrastructures(for: selectedParkId)
     }
 }
 
 #Preview {
-    InfrastructureSelectionMapView(
-        selectedSports: .constant(["soccer"]),
-        selectedInfrastructure: .constant(nil)
-    )
-    .withPreviewDependencies([.locationService])
+    InfrastructureSelectionMapView()
+        .environmentObject(CreateActivityVM(activityService: PreviewDependencies.activityService))
 }

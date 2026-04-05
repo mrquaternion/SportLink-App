@@ -107,11 +107,11 @@ struct FilterBox_Previews: PreviewProvider {
     static var previews: some View {
         Group {
             FilterBox()
-                .environmentObject(DiscoverListVM(serviceEmplacements: LocationService(), serviceActivites: ActivityService()))
+                .environmentObject(DiscoverListVM(serviceActivites: ActivityService()))
                 .preferredColorScheme(.light)
             
             FilterBox()
-                .environmentObject(DiscoverListVM(serviceEmplacements: LocationService(), serviceActivites: ActivityService()))
+                .environmentObject(DiscoverListVM(serviceActivites: ActivityService()))
                 .preferredColorScheme(.dark)
         }
     }
@@ -119,5 +119,5 @@ struct FilterBox_Previews: PreviewProvider {
 
 #Preview {
     FilterBox()
-        .environmentObject(DiscoverListVM(serviceEmplacements: LocationService(), serviceActivites: ActivityService()))
+        .environmentObject(DiscoverListVM(serviceActivites: ActivityService()))
 }

@@ -10,7 +10,8 @@ import SwiftUI
 struct DiscoverView: View {
     @EnvironmentObject var appVM: AppVM
     
-    let customNavBarBottomMargin: CGFloat = 24
+    let customNavBarBottomMargin: CGFloat = 36
+    let discoverModeSwitchHeight: CGFloat = 45
     
     var body: some View {
         ZStack {
@@ -19,14 +20,15 @@ struct DiscoverView: View {
                     DiscoverListView()
                         .transition(.move(edge: .leading))
                 } else {
-                    DiscoverMapView(bottomMargin: customNavBarBottomMargin)
+                    // DiscoverMapView(bottomMargin: customNavBarBottomMargin)
+                    SupabaseMap(bottomMargin: customNavBarBottomMargin, switchButtonHeight: discoverModeSwitchHeight)
                         .transition(.move(edge: .trailing))
                 }
             }
             
             VStack {
                 Spacer()
-                DiscoverModeSwitch(displayMode: $appVM.selectedDiscoverMode)
+                DiscoverModeSwitch(displayMode: $appVM.selectedDiscoverMode, buttonHeight: discoverModeSwitchHeight)
             }
             .padding(.bottom, customNavBarBottomMargin)
         }
@@ -37,12 +39,8 @@ struct DiscoverView: View {
 
 #Preview {
     DiscoverView()
-        .withPreviewDependencies([.locationService, .activityDetailsVM])
+        .withPreviewDependencies([.activityDetailsVM])
         .environmentObject(AppVM())
-        .environmentObject(
-            DiscoverListVM(
-                serviceEmplacements: PreviewDependencies.locationService,
-                serviceActivites: PreviewDependencies.activityService
-            )
-        )
+        .environmentObject(DiscoverListVM(serviceActivites: PreviewDependencies.activityService))
+        .environmentObject(SupabaseMapVM(activityService: PreviewDependencies.activityService))
 }

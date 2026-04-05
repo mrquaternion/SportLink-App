@@ -62,7 +62,17 @@ struct TeammateProfileView: View {
     }
     
     private var displayName: String {
-        profile?.fullName ?? "Teammate"
+        return firstName + " " + lastName
+    }
+    
+    private var firstName: String {
+        guard let firstName = profile?.firstName else { return "Teammate" }
+        return firstName
+    }
+    
+    private var lastName: String {
+        guard let lastName = profile?.lastName else { return "1" }
+        return lastName
     }
     
     private var displayCity: String? {
@@ -122,10 +132,9 @@ struct TeammateProfileView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 16) {
                     ProfilePictureDisplay(image: profile?.image, size: 86) {
-                        Image(systemName: "person.crop.circle.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundColor(.secondary)
+                        Text(profilePictureInitials(firstname: firstName, lastname: lastName))
+                            .font(.system(size: 36))
+                            .foregroundStyle(.secondary)
                     }
                     
                     VStack(alignment: .leading, spacing: 4) {
@@ -413,8 +422,9 @@ private struct TrendRow: View {
 #Preview {
     let mockProfile = TeammateProfileData(
         id: "1",
-        fullName: "Alexandre Tremblay",
-        image: UIImage(named: "Alexandre"),
+        firstName: "Alexandre Tremblay",
+        lastName: "",
+        image: nil,
         city: "Montréal, QC",
         bio: "Always down for competitive pickup games. Prefer evenings and weekends.",
         favouriteSports: [.soccer, .basketball, .tennis],

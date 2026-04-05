@@ -44,17 +44,8 @@ struct ActivityDetailsContent: View {
     
     let couleurDeFondDistance = Color(red: 0.784, green: 0.231, blue: 0.216)
     
-    private var park: Park? {
-        let (_, parcOpt) = activitiesVM.infrastructureAndPark(for: activity.infrastructureID)
-        guard let parc = parcOpt else { return nil }
-        return parc
-    }
-    
-    private var coordsInfrastructure: CLLocationCoordinate2D? {
-        let (infraOpt, _) = activitiesVM.infrastructureAndPark(for: activity.infrastructureID)
-        guard let infra = infraOpt else { return nil }
-        
-        return infra.coordinates
+    private var coordsInfrastructure: CLLocationCoordinate2D {
+        return CLLocationCoordinate2D(latitude: activity.location.latitude, longitude: activity.location.longitude)
     }
     
     private var composantesDate: (String, String) {
@@ -169,11 +160,9 @@ struct ActivityDetailsContent: View {
                 Text(activity.title)
                     .font(.system(size: 24).weight(.semibold))
                 // Parc de l'activité
-                if let park = park, let parkName = park.name {
-                    Text(parkName)
-                        .font(.callout.weight(.light))
-                        .foregroundStyle(.secondary)
-                }
+                Text(activity.location.parkName)
+                    .font(.callout.weight(.light))
+                    .foregroundStyle(.secondary)
             }
             Spacer()
             // MARK: Bouton favoris
@@ -240,7 +229,7 @@ struct ActivityDetailsContent: View {
                             title: activity.title,
                             startDate: activity.date.start,
                             endDate: activity.date.end,
-                            park: park
+                            location: activity.location
                         )
                     }
                 }
@@ -321,22 +310,19 @@ struct ActivityDetailsContent: View {
     
     @ViewBuilder
     private var participants: some View {
+        let organizerInitials = profilePictureInitials(from: organizerInfo?.name ?? "")
+
         /// Organizator
         HStack {
             Text("organizer".localizedFirstCapitalized)
                 .font(.headline)
                 .foregroundColor(.primary)
-            if let photo = organizerInfo?.image {
-                Image(uiImage: photo)
-                    .resizable()
-                    .frame(width: 34, height: 34)
-                    .clipShape(Circle())
-            } else {
-                Image(systemName: "person.crop.circle.fill")
-                    .resizable()
-                    .frame(width: 34, height: 34)
-                    .foregroundStyle(Color.gray)
-            }
+            
+            ProfilePictureDisplay(image: organizerInfo?.image, size: 34, overlayContent: {
+                Text(organizerInitials.isEmpty ? "?" : organizerInitials)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white, Color(.systemGray2))
+            })
             
             if let name = organizerInfo?.name {
                 Text(name)
@@ -356,18 +342,14 @@ struct ActivityDetailsContent: View {
                     VStack {
                         HFlow(horizontalAlignment: .leading, verticalAlignment: .top) {
                             ForEach(participantsInfo) { participant in
+                                let participantInitials = profilePictureInitials(from: participant.name)
+
                                 HStack {
-                                    if let uiImage = participant.image {
-                                        Image(uiImage: uiImage)
-                                            .resizable()
-                                            .frame(width: 34, height: 34)
-                                            .clipShape(Circle())
-                                    } else {
-                                        Image(systemName: "person.crop.circle.fill")
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(width: 34, height: 34)
-                                    }
+                                    ProfilePictureDisplay(image: participant.image, size: 34, overlayContent: {
+                                        Text(participantInitials.isEmpty ? "?" : participantInitials)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(.white, Color(.systemGray2))
+                                    })
                                     
                                     Text(participant.name)
                                         .font(.subheadline)
@@ -462,28 +444,26 @@ struct ActivityDetailsContent: View {
     
     @ViewBuilder
     private var boutonOuvrirRouteDansMaps: some View {
-        if let coords = coordsInfrastructure {
-            ZStack {
-                OpenInMapsButton(
-                    showConfirmation: $showRouteConfirmation,
-                    mapItem: $mapRouteItem,
-                    label: Label("get_directions".localizedFirstCapitalized, systemImage: "car.fill"),
-                    style: .regular,
-                    textAlert: "route",
-                    fetchMapItem: { completion in
-                        PoiSearchVM().openRouteInMaps(
-                            destination: coords,
-                            sportName: activity.sport,
-                        ) { item in
-                            completion(item)
-                        }
-                    },
-                    launchOptions: [
-                        MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
-                    ]
-                )
-                .shadow(color: Color.black.opacity(0.1), radius: 2, x: 0, y: 0)
-            }
+        ZStack {
+            OpenInMapsButton(
+                showConfirmation: $showRouteConfirmation,
+                mapItem: $mapRouteItem,
+                label: Label("get_directions".localizedFirstCapitalized, systemImage: "car.fill"),
+                style: .regular,
+                textAlert: "route",
+                fetchMapItem: { completion in
+                    PoiSearchVM().openRouteInMaps(
+                        destination: coordsInfrastructure,
+                        sportName: activity.sport,
+                    ) { item in
+                        completion(item)
+                    }
+                },
+                launchOptions: [
+                    MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
+                ]
+            )
+            .shadow(color: Color.black.opacity(0.1), radius: 2, x: 0, y: 0)
         }
     }
     

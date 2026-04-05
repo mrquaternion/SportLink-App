@@ -55,7 +55,6 @@ struct WelcomingView: View {
                 HStack {
                     Spacer()
                     
-                    
                     HStack(spacing: 12) {
                         Text("continue".localizedFirstCapitalized)
                             .font(.headline.weight(.semibold))
@@ -69,7 +68,7 @@ struct WelcomingView: View {
                             .background(
                                 Circle()
                                     .fill(.defaultColourPrimary)
-                                    .shadow(color: Color.black.opacity(0.15), radius: 4)
+                                    .shadow(color: Color.black.opacity(0.25), radius: 6, y: 4)
                             )
                     }
                     .onTapGesture { path.append(.signin) }

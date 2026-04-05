@@ -101,8 +101,7 @@ struct ActivityRow: View {
     @State private var bloquerNav = false // pour ne pas naviguer quand on tape Favori
 
     private var nomDuParc: String {
-        let (_, parcOpt) = activitesVM.infrastructureAndPark(for: activite.infrastructureID)
-        return parcOpt?.name ?? ""
+        return activite.location.parkName
     }
 
     private var composantesDate: String {

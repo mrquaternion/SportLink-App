@@ -117,7 +117,7 @@ struct DiscoverListView: View {
                             .extendedDate(withDateRange) // if date range, then true
                             .onTapGesture {
                                 // debug
-                                print("Infrastructure ID: \(activite.infrastructureID)")
+                                print("Infrastructure ID: \(activite.location.infrastructureId)")
                             }
                     }
                 }
@@ -179,9 +179,6 @@ struct DiscoverListView: View {
         .withPreviewDependencies([.activityDetailsVM])
         .environmentObject(AppVM())
         .environmentObject(
-            DiscoverListVM(
-                serviceEmplacements: PreviewDependencies.locationService,
-                serviceActivites: PreviewDependencies.activityService
-            )
+            DiscoverListVM(serviceActivites: PreviewDependencies.activityService)
         )
 }

@@ -29,24 +29,14 @@ enum Sport: String, Decodable, CaseIterable, Identifiable {
         case .football: return "football"
         case .volleyball: return "volleyball"
         case .rugby: return "rugby"
-        case .baseball: return "balle"
-        case .pingpong: return "ping-pong"
-        case .petanque: return "pétanque"
+        case .baseball: return "baseball"
+        case .pingpong: return "table_tennis"
+        case .petanque: return "boules"
         }
     }
     
     var displayName: String {
-        switch self {
-        case .soccer: return "soccer"
-        case .basketball: return "basketball"
-        case .tennis: return "tennis"
-        case .football: return "football"
-        case .volleyball: return "volleyball"
-        case .rugby: return "rugby"
-        case .baseball: return "baseball"
-        case .pingpong: return "ping-pong"
-        case .petanque: return "pétanque"
-        }
+        NSLocalizedString("sport_\(rawValue)", comment: "")
     }
     
     var icon: String {
@@ -95,8 +85,37 @@ enum Sport: String, Decodable, CaseIterable, Identifiable {
 }
 
 extension Sport {
+    private static func normalizedName(_ name: String) -> String {
+        name
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .replacingOccurrences(of: "_", with: " ")
+            .replacingOccurrences(of: "-", with: " ")
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+    }
+
+    private var filterAliases: Set<String> {
+        let aliases: [String]
+
+        switch self {
+        case .pingpong:
+            aliases = ["pingpong", "ping pong", "ping-pong", "table tennis", "table_tennis"]
+        case .petanque:
+            aliases = ["petanque", "pétanque", "boules"]
+        default:
+            aliases = []
+        }
+
+        return Set(([rawValue, jsonDecodingName, displayName] + aliases).map(Self.normalizedName))
+    }
+
+    static func resolved(from name: String) -> Sport? {
+        let normalizedName = normalizedName(name)
+        return allCases.first { $0.filterAliases.contains(normalizedName) }
+    }
+
     static func fromJSONName(_ name: String) -> Sport {
-        guard let sport = (Sport.allCases.first { $0.jsonDecodingName == name.lowercased() }) else {
+        guard let sport = resolved(from: name) else {
             print("Couldn't find the associated sport (got \(name)). Returning soccer.")
             return .soccer
         }

@@ -7,8 +7,28 @@
 
 import Foundation
 import MapKit
+import MapboxMaps
 
 private let METERS_PER_DEGREE: Double = 111_320
+private let EQUATORIAL_RADIUS = 6_378_137
+private let POLAR_RADIUS = 6_356_752
+
+func haversine(_ x1: CLLocationCoordinate2D, _ x2: CLLocationCoordinate2D) -> Double {
+    let toRad = Double.pi / 180
+    
+    let phi1 = x1.latitude  * toRad
+    let phi2 = x2.latitude  * toRad
+    let deltaLambda = (x2.longitude - x1.longitude) * toRad
+    let deltaPhi = phi2 - phi1
+    
+    let havTheta = (1 - cos(deltaPhi) + cos(phi1) * cos(phi2) * (1 - cos(deltaLambda))) / 2
+    
+    let theta = acos(1 - 2 * havTheta)
+    
+    // not the mathematically correct way of doing it
+    let r = Double(EQUATORIAL_RADIUS + POLAR_RADIUS) / 2
+    return r * theta
+}
 
 func localOffset(from point: CLLocationCoordinate2D, relativeTo ref: CLLocationCoordinate2D) -> (x: Double, y: Double) {
     let cosLatRef = cos(ref.latitude * Double.pi / 180)
@@ -110,6 +130,30 @@ func computedBoundingRegion(_ coords: [CLLocationCoordinate2D], facteur: Double 
     
     return MKCoordinateRegion(center: center, span: span)
 }
+
+func computedCoordinateBounds(_ coords: [CLLocationCoordinate2D]) -> CoordinateBounds? {
+    guard !coords.isEmpty else { return nil }
+    
+    var minLat = coords[0].latitude
+    var maxLat = coords[0].latitude
+    var minLon = coords[0].longitude
+    var maxLon = coords[0].longitude
+    
+    // bounding box
+    for coord in coords {
+        minLat = min(coord.latitude, minLat)
+        maxLat = max(coord.latitude, maxLat)
+        minLon = min(coord.longitude, minLon)
+        maxLon = max(coord.longitude, maxLon)
+    }
+  
+    return CoordinateBounds(
+        southwest: CLLocationCoordinate2D(latitude: minLat, longitude: minLon),
+        northeast: CLLocationCoordinate2D(latitude: maxLat, longitude: maxLon)
+    )
+}
+
+
 
 /**
     Computes a map region that bounds the nearest parks to a given park.

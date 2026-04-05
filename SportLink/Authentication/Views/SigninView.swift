@@ -99,7 +99,14 @@ struct SigninView: View {
             SafariView(url: URL(string: "https://sportlink-web.github.io/terms-and-conditions")!)
         }
         .onAppear {
-            googleAndAppleVM.onAppleSignInSuccess = { state in
+            googleAndAppleVM.onAppleSignInSuccess = { state, firstname, lastname, email in
+                if state == .onboardingPending {
+                    signupVM.configureAppleOnboarding(
+                        firstname: firstname,
+                        lastname: lastname,
+                        fallbackEmail: email
+                    )
+                }
                 onStateChange(state)
             }
         }

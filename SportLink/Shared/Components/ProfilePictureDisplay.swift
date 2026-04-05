@@ -7,18 +7,48 @@
 
 import SwiftUI
 
+func profilePictureInitials(
+    firstname: String?,
+    lastname: String?
+) -> String {
+    let fullname = [firstname, lastname]
+        .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .filter { !$0.isEmpty }
+        .joined(separator: " ")
+
+    return profilePictureInitials(from: fullname)
+}
+
+func profilePictureInitials(from fullname: String) -> String {
+    let trimmedName = fullname.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    let formatter = PersonNameComponentsFormatter()
+    if let components = formatter.personNameComponents(from: trimmedName) {
+        formatter.style = .abbreviated
+        let formattedInitials = formatter.string(from: components)
+        if !formattedInitials.isEmpty {
+            return formattedInitials
+        }
+    }
+
+    return String(trimmedName.prefix(2)).uppercased()
+}
+
 struct ProfilePictureDisplay<Label: View>: View {
     let image: UIImage?
     let size: CGFloat
     let overlayContent: Label
+    let fillColor: Color
     
     init(
         image: UIImage?,
         size: CGFloat,
+        fillColor: Color = Color(.systemFill),
         @ViewBuilder overlayContent: () -> Label
     ) {
         self.image = image
         self.size = size
+        self.fillColor = fillColor
         self.overlayContent = overlayContent()
     }
     
@@ -31,7 +61,7 @@ struct ProfilePictureDisplay<Label: View>: View {
                 .clipShape(Circle())
         } else {
             Circle()
-                .fill(.tertiary)
+                .fill(fillColor)
                 .frame(width: size)
                 .overlay(
                     overlayContent

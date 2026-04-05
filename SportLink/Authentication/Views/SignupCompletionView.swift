@@ -10,7 +10,6 @@ import SwiftUI
 struct SignupCompletionView: View {
     @ObservedObject var vm: SignupVM
     @Binding var steps: [SignUpStep]
-    let onComplete: () -> Void
     
     var name: String {
         vm.firstname.isEmpty ? "Unknown" : vm.firstname
@@ -26,18 +25,18 @@ struct SignupCompletionView: View {
             (
                 Text("welcome_to".localizedFirstCapitalized)
                 +
-                Text(" SportLink, \(name)!")
+                Text("SportLink, \(name)!")
             )
             .font(.title3)
             .foregroundStyle(.secondary)
             
             Spacer()
             
-            Image("soccer-illustration")
+            Image("milestone-illustration")
                 .resizable()
                 .scaledToFit()
                 .overlay {
-                    Image("soccer-illustration-mask")
+                    Image("milestone-illustration-mask")
                         .resizable()
                         .scaledToFit()
                         .opacity(0.5)
@@ -48,11 +47,7 @@ struct SignupCompletionView: View {
             Spacer()
             
             RoundedFilledButton(fill: .defaultColourPrimary) {
-                // Save final data, then complete the flow
-                Task {
-                    await vm.saveProfile()
-                    onComplete()
-                }
+                steps.append(.walkthrough(.search))
             } label: {
                 Text("get_started".localizedFirstCapitalized)
             }
@@ -66,10 +61,10 @@ struct SignupCompletionView: View {
 struct SignupCompletionView_Previes: PreviewProvider {
     static var previews: some View {
         Group {
-            SignupCompletionView(vm: SignupVM(), steps: .constant([.completion]), onComplete: {})
+            SignupCompletionView(vm: SignupVM(), steps: .constant([.completion]))
                 .preferredColorScheme(.light)
             
-            SignupCompletionView(vm: SignupVM(), steps: .constant([.completion]), onComplete: {})
+            SignupCompletionView(vm: SignupVM(), steps: .constant([.completion]))
                 .preferredColorScheme(.dark)
         }
     }

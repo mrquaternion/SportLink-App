@@ -187,8 +187,13 @@ struct SignupView: View {
             }
             .onAppear {
                 // Reflect the change of the view model to the view
-                googleAndAppleVM.onAppleSignInSuccess = { state in
+                googleAndAppleVM.onAppleSignInSuccess = { state, firstname, lastname, email in
                     if state == .onboardingPending {
+                        signupVM.configureAppleOnboarding(
+                            firstname: firstname,
+                            lastname: lastname,
+                            fallbackEmail: email
+                        )
                         onInscriptionComplete()
                     } else {
                         onStateChange(state)

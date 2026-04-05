@@ -17,7 +17,6 @@ enum SortOption { case dateAscending, dateDescending, distanceAscending, distanc
 @MainActor
 class DiscoverListVM: ObservableObject {
     private let activitiesService: ActivityService
-    private let locationDataService: LocationService
     private let locationManager = LocalizationManager.shared
     private let midnightTimestamp: Timestamp
     private var listener: ListenerRegistration?
@@ -49,8 +48,7 @@ class DiscoverListVM: ObservableObject {
     let dateMin: Date
     let dateMax: Date
     
-    init(serviceEmplacements: LocationService, serviceActivites: ActivityService) {
-        self.locationDataService = serviceEmplacements
+    init(serviceActivites: ActivityService) {
         self.activitiesService = serviceActivites
         self.midnightTimestamp = DiscoverListVM.createMidnightTimestamp()
         
@@ -213,15 +211,14 @@ class DiscoverListVM: ObservableObject {
         let normalized = texte.folding(options: .diacriticInsensitive, locale: .current).lowercased()
 
         return activites.filter { activite in
-            guard let parc = locationDataService.park(for: activite.infrastructureID),
-                  let nom = parc.name else { return false }
+            let name = activite.location.parkName
             
-            let nomNormalise = nom.folding(options: .diacriticInsensitive, locale: .current) .lowercased()
+            let normalizedName = name.folding(options: .diacriticInsensitive, locale: .current) .lowercased()
             
-            let titre = activite.title
-            let titreNormalise = titre.folding(options: .diacriticInsensitive, locale: .current) .lowercased()
+            let title = activite.title
+            let normalizedTitle = title.folding(options: .diacriticInsensitive, locale: .current) .lowercased()
 
-            return nomNormalise.contains(normalized) || titreNormalise.contains(normalized)
+            return normalizedName.contains(normalized) || normalizedTitle.contains(normalized)
         }
     }
     
@@ -230,7 +227,11 @@ class DiscoverListVM: ObservableObject {
         
         print("Filtered sports: \(sports)")
         if !sports.contains("All") {
-            resultat = resultat.filter { sports.contains($0.sport.capitalized) }
+            let selectedSports = Set(sports.compactMap(Sport.resolved(from:)))
+            resultat = resultat.filter { activity in
+                guard let sport = Sport.resolved(from: activity.sport) else { return false }
+                return selectedSports.contains(sport)
+            }
         }
 
         let calendar = Calendar.current
@@ -258,10 +259,9 @@ class DiscoverListVM: ObservableObject {
     }
     
     private func calculateDistance(activite: Activity) -> Double {
-        guard
-            let userLoc = locationManager.location?.coordinate,
-            let infraCoords = locationDataService.infrastructure(for: activite.infrastructureID)?.coordinates
-        else { return 0.0 }
+        guard let userLoc = locationManager.location?.coordinate else { return 0.0 }
+        
+        let infraCoords = CLLocationCoordinate2D(latitude: activite.location.latitude, longitude: activite.location.longitude)
         
         let dist = distanceBetweenCoordinates(
             position1: userLoc,

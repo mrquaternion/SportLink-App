@@ -36,13 +36,13 @@ struct MapPreview: View {
         }
         .onAppear { refresh() }
         .onChange(of: colourScheme) { _, _ in refresh() }
-        .onReceive(vm.$selectedInfrastructure) { _ in refresh() }
+        .onChange(of: vm.selectedInfrastructure) { _, _ in refresh() }
     }
     
     private func refresh() {
         previewImage = nil
         Task {
-            await vm.generatePreview()
+            await vm.refreshPreview()
             previewImage = vm.previewImage
         }
     }

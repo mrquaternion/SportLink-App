@@ -24,25 +24,33 @@ struct DailyAvailabilityRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button(action: toggle) {
-                HStack {
-                    Text(jour.localizedName).foregroundColor(.primary)
-                    Spacer()
-                    Button {
-                        selectionnerJourneeComplete()
-                    } label: {
-                        Text("all_day".localizedFirstCapitalized) // ou "toute la journée"
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(colourScheme == .light ? defaultColour : .secondary)
-                            .padding(.vertical, 6)
-                            .padding(.horizontal, 10)
-                            .background(
-                                Capsule().fill(colourScheme == .light ? .defaultColourTertiary : .customBackground).stroke(colourScheme == .light ? .clear : .gray)
-                            )
-                    }
+            HStack {
+                Text(jour.localizedName)
+                    .foregroundColor(.primary)
+
+                Spacer()
+
+                Button {
+                    selectionnerJourneeComplete()
+                } label: {
+                    Text("all_day".localizedFirstCapitalized)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(colourScheme == .light ? defaultColour : .secondary)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 10)
+                        .background(
+                            Capsule()
+                                .fill(colourScheme == .light ? .defaultColourTertiary : .customBackground)
+                                .stroke(colourScheme == .light ? .clear : .gray)
+                        )
+                }
+                .buttonStyle(.plain)
+
+                Button(action: toggle) {
                     Image(systemName: creneaux.isEmpty ? "square" : "checkmark.square.fill")
                         .foregroundColor(defaultColour)
                 }
+                .buttonStyle(.plain)
             }
 
             if !creneaux.isEmpty {
@@ -82,4 +90,3 @@ struct DailyAvailabilityRow: View {
         }
     }
 }
-

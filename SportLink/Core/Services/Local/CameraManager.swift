@@ -27,8 +27,10 @@ class CameraManager: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate {
     private var currentInput: AVCaptureDeviceInput?
     
     private let sessionQueue = DispatchQueue(label: "com.customcamera.sessionQueue")
+    private let rotateCapturedImage: Bool
     
-    override init() {
+    init(rotateCapturedImage: Bool = true) {
+        self.rotateCapturedImage = rotateCapturedImage
         super.init()
     }
     
@@ -60,6 +62,17 @@ class CameraManager: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate {
     private func setupSession() {
         sessionQueue.async { [weak self] in
             guard let self = self else { return }
+
+            if self.currentInput != nil {
+                if !self.session.isRunning {
+                    self.session.startRunning()
+                }
+
+                DispatchQueue.main.async {
+                    self.isSessionRunning = self.session.isRunning
+                }
+                return
+            }
             
             // set session preset
             self.session.beginConfiguration()
@@ -142,10 +155,13 @@ class CameraManager: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate {
         
         // update UI on main thread
         DispatchQueue.main.async { [weak self] in
-            if let uiImageR = uiImage.rotated(by: 270) {
-                self?.capturedImage = IdentifiableImage(uiImage: uiImageR)
+            guard let self else { return }
+            
+            if self.rotateCapturedImage,
+               let uiImageR = uiImage.rotated(by: 270) {
+                self.capturedImage = IdentifiableImage(uiImage: uiImageR)
             } else {
-                self?.capturedImage = IdentifiableImage(uiImage: uiImage)
+                self.capturedImage = IdentifiableImage(uiImage: uiImage)
             }
             
             let exif = ExifData(data: imageData)
@@ -157,7 +173,7 @@ class CameraManager: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate {
                 exif.longitude = String(location.coordinate.longitude)
             }
             
-            self?.exifData = exif
+            self.exifData = exif
         }
     }
     
@@ -194,6 +210,44 @@ class CameraManager: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate {
             } catch {
                 print("Zoom error: \(error.localizedDescription)")
             }
+        }
+    }
+    
+    func switchCamera() {
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            
+            self.session.beginConfiguration()
+            
+            // remove current input
+            if let currentInput = self.currentInput {
+                self.session.removeInput(currentInput)
+            }
+            
+            // new camera position
+            let currentPosition = self.currentInput?.device.position ?? .back
+            let newPosition: AVCaptureDevice.Position = (currentPosition == .back) ? .front : .back
+            
+            // get new camera device
+            guard let newCamera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: newPosition),
+                  let newInput = try? AVCaptureDeviceInput(device: newCamera) else {
+                // fail to get new camera
+                if let currentInput = self.currentInput,
+                   self.session.canAddInput(currentInput) {
+                    self.session.addInput(currentInput)
+                }
+                
+                self.session.commitConfiguration()
+                return
+            }
+            
+            // add new camera output
+            if self.session.canAddInput(newInput) {
+                self.session.addInput(newInput)
+                self.currentInput = newInput
+            }
+            
+            self.session.commitConfiguration()
         }
     }
 }

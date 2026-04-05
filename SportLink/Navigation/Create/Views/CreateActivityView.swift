@@ -7,7 +7,6 @@
 
 import SwiftUI
 import CoreLocation
-import Combine
 
 enum ActiveOverlayType {
     case none, sport, date, time, participants, invites
@@ -21,6 +20,7 @@ struct TripleDatesSelection: Equatable {
 
 struct CreateActivityView: View {
     @Environment(\.dismiss) var dismiss
+    @Environment(\.scenePhase) var scenePhase
     @EnvironmentObject var appVM: AppVM
     @EnvironmentObject var userSession: UserSession
     @EnvironmentObject var notificationService: NotificationService
@@ -39,8 +39,6 @@ struct CreateActivityView: View {
     private let titleLimit = 30
     private let descriptionLimit = 420
     private let minGap: TimeInterval = 15 * 60 // 15 minutes
-    private let openingHour = 6
-    private let closingHour = 22
     
     var body: some View {
         NavigationStack {
@@ -72,10 +70,8 @@ struct CreateActivityView: View {
                         VStack(spacing: 0) {
                             Divider()
                             // Carte
-                            InfrastructureSelectionMapView(
-                                selectedSports: $selectedSportsDisplayNames,
-                                selectedInfrastructure: $vm.selectedInfrastructure
-                            )
+                            InfrastructureSelectionMapView()
+                                .environmentObject(vm)
                         }
                     }
                     .background(.customBackgroundSecond)
@@ -110,10 +106,25 @@ struct CreateActivityView: View {
         .onTapGesture { hideKeyboard() }
         .overlay(overlayView) // above the toolbar "close" button
         .animation(.easeInOut(duration: 0.15), value: activeOverlay)
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+
+            vm.refreshDates()
+
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                vm.refreshDates()
+            }
+        }
         .onChange(of: vm.selectedSport) { _, nvValeur in
             if let selectedInfrastructure = vm.selectedInfrastructure,
-               !selectedInfrastructure.sports.contains(nvValeur) {
-                vm.selectedInfrastructure = nil
+               Sport.fromJSONName(selectedInfrastructure.sport) != nvValeur {
+                vm.clearSelectedPark()
+            }
+        }
+        .onChange(of: vm.selectedInfrastructure) { _, _ in
+            Task {
+                await vm.refreshPreview()
             }
         }
     }
@@ -176,14 +187,20 @@ struct CreateActivityView: View {
             OptionOverlayButton(
                 icon: "calendar",
                 text: vm.selectedDateString,
-                action: { activeOverlay = .date },
+                action: {
+                    vm.refreshDates()
+                    activeOverlay = .date
+                },
                 erreurCouleur: .constant(nil)
             )
             
             OptionOverlayButton(
                 icon: "clock",
                 text: "\(vm.startTimeString) to \(vm.endTimeString)",
-                action: { activeOverlay = .time },
+                action: {
+                    vm.refreshDates()
+                    activeOverlay = .time
+                },
                 erreurCouleur: .constant(nil)
             )
         }
@@ -195,7 +212,10 @@ struct CreateActivityView: View {
                 vm: vm,
                 montrerCarte: $montrerCarte,
                 sportChoisis: $selectedSportsDisplayNames,
-                infraChoisie: $vm.selectedInfrastructure,
+                infraChoisie: Binding(
+                    get: { vm.selectedInfrastructure },
+                    set: { vm.selectedInfrastructure = $0 }
+                ),
                 erreur: $vm.infrastructureError
             )
             .padding(.horizontal)
@@ -247,6 +267,7 @@ struct CreateActivityView: View {
         ToolbarItem(placement: .navigationBarTrailing) {
             Button {
                 dismiss()
+                vm.clearMapStateAndFielsOnExit()
             } label: {
                 Image(systemName: "xmark")
                     .font(.subheadline)
@@ -395,14 +416,8 @@ struct CreateActivityView: View {
         )) {
             TimePickerOverlay(
                 day: vm.selectedDate,
-                minTime: {
-                    let cal = Calendar.current
-                    return cal.date(bySettingHour: openingHour, minute: 0, second: 0, of: vm.selectedDate)!
-                }(),
-                maxTime: {
-                    let cal = Calendar.current
-                    return cal.date(bySettingHour: closingHour, minute: 0, second: 0, of: vm.selectedDate)!
-                }(),
+                minTime: vm.minimumSelectableStartTime(for: vm.selectedDate),
+                maxTime: vm.maximumSelectableEndTime(for: vm.selectedDate),
                 minGap: minGap,
                 tempStart: Binding(
                     get: { vm.tempStartTime ?? vm.startTime },
@@ -471,7 +486,7 @@ struct CreateActivityView: View {
 
 #Preview {
     CreateActivityView()
-        .withPreviewDependencies([.locationService, .userSession])
+        .withPreviewDependencies([.userSession])
         .environmentObject(AppVM())
         .environmentObject(CreateActivityVM(activityService: PreviewDependencies.activityService))
 }

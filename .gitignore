@@ -78,3 +78,5 @@ DerivedData/
 # plist
 SportLink/Resources/Configuration/GoogleService-Info.plist
 SportLink/Resources/Configuration/Info.plist
+
+Config.xcconfig

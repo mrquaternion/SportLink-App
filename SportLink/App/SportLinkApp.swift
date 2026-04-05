@@ -24,19 +24,14 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 struct SportLinkApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     
-    @StateObject private var locationService = LocationService()
     @StateObject private var activityService = ActivityService()
     @StateObject private var notificationService = NotificationService()
     
     var body: some Scene {
         WindowGroup {
             LaunchView()
-                .environmentObject(locationService)
                 .environmentObject(activityService)
                 .environmentObject(notificationService)
-                .onAppear {
-                    locationService.loadData()
-                }
         }
     }
 }

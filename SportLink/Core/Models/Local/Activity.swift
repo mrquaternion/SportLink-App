@@ -46,12 +46,30 @@ struct ActivityID: Hashable, Codable {
     let value: String
 }
 
+struct LocationSnapshot: Codable {
+    let infrastructureId: String
+    let parkId: String
+    let parkName: String
+    let latitude: Double
+    let longitude: Double
+    let sport: String
+    
+    init(infrastructureId: String, parkId: String, parkName: String, latitude: Double, longitude: Double, sport: String) {
+        self.infrastructureId = infrastructureId
+        self.parkId = parkId
+        self.parkName = parkName
+        self.latitude = latitude
+        self.longitude = longitude
+        self.sport = sport
+    }
+}
+
 struct Activity: Identifiable, Codable {
     @DocumentID var id: String?
     
     var title: String
     let organizerID: UserID
-    let infrastructureID: String
+    let location: LocationSnapshot
     let sport: String
     var date: TimeWindow
     var numberOfPlayers: Int
@@ -66,7 +84,7 @@ struct Activity: Identifiable, Codable {
     init(
         title: String,
         organizerId: UserID,
-        infrastructureId: String,
+        location: LocationSnapshot,
         sport: Sport,
         date: DateInterval,
         numberOfPlayers: Int,
@@ -80,7 +98,7 @@ struct Activity: Identifiable, Codable {
     ) {
         self.title = title
         self.organizerID = organizerId
-        self.infrastructureID = infrastructureId
+        self.location = location
         self.sport = sport.jsonDecodingName
         self.date = TimeWindow(start: date.start, end: date.end)
         self.numberOfPlayers = numberOfPlayers
@@ -92,6 +110,7 @@ struct Activity: Identifiable, Codable {
         self.lastMessageAt = lastMessageAt
         self.finishedStatus = finishedStatus
     }
+
 }
 
 struct TimeWindow: Codable {
@@ -140,7 +159,12 @@ extension Activity: Hashable {
             id: id,
             title: title,
             organizerId: organizerID.value,
-            infrastructureId: infrastructureID,
+            location: location,
+            infrastructureId: location.infrastructureId,
+            parkId: location.parkId,
+            parkName: location.parkName,
+            latitude: location.latitude,
+            longitude: location.longitude,
             sport: sport,
             date: date,
             numberOfPlayers: numberOfPlayers,

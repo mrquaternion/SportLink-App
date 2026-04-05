@@ -81,14 +81,13 @@ struct TimeBar: View {
         .onChange(of: selectedStartDate) { _, newValue in
             applyNormalizedRange(start: newValue, end: selectedEndDate)
         }
-    
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .frame(height: 115)
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(.thinMaterial)
-                .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 2)
+                .fill(.regularMaterial)
+                .shadow(radius: 1.4, y: 0.7)
         )
     }
 }

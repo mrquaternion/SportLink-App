@@ -31,7 +31,7 @@ struct Collection: Codable {
 }
 
 struct Object: Codable {
-    let geometry: Geometry
+    let geometry: CustomGeometry
     let properties: Properties
     
     enum CodingKeys: String, CodingKey {
@@ -40,7 +40,7 @@ struct Object: Codable {
     }
 }
 
-struct Geometry: Codable {
+struct CustomGeometry: Codable {
     let type: String
     let point : [Double]?
     let polygon: [[[Double]]]?
@@ -98,7 +98,7 @@ struct Properties: Codable {
 }
 
 
-extension Geometry {
+extension CustomGeometry {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(type, forKey: .type)

@@ -6,7 +6,6 @@ enum RootTab: Int {
 }
 
 struct MainView: View {
-    @EnvironmentObject var locationService: LocationService
     @EnvironmentObject var activityService: ActivityService
     @EnvironmentObject var notificationService: NotificationService
     
@@ -15,24 +14,21 @@ struct MainView: View {
     @StateObject private var activitiesVM: ActivityDetailsVM
     
     @StateObject private var discoverListVM: DiscoverListVM // keep high so filters persist across tab changes
-    @StateObject private var discoverMapVM: DiscoverMapVM
+    @StateObject var supabaseMapVM: SupabaseMapVM
     @StateObject var createActivityVM: CreateActivityVM
     
     
     let onLogout: () -> Void
     
-    init(locationService: LocationService, activityService: ActivityService, onLogout: @escaping () -> Void) {
-        let session = UserSession(locationsService: locationService)
+    init( activityService: ActivityService, onLogout: @escaping () -> Void) {
+        let session = UserSession()
         self._session = StateObject(wrappedValue: session)
-        self._activitiesVM = StateObject(wrappedValue: ActivityDetailsVM(locationsService: locationService, session: session, activityService: activityService))
-        self._discoverListVM = StateObject(wrappedValue: DiscoverListVM(
-            serviceEmplacements: locationService,
-            serviceActivites: activityService
-        ))
-        self._discoverMapVM = StateObject(wrappedValue: DiscoverMapVM(
-            locationService: locationService,
+        self._activitiesVM = StateObject(wrappedValue: ActivityDetailsVM(
+            session: session,
             activityService: activityService
         ))
+        self._discoverListVM = StateObject(wrappedValue: DiscoverListVM(serviceActivites: activityService))
+        self._supabaseMapVM = StateObject(wrappedValue: SupabaseMapVM(activityService: activityService))
         self._createActivityVM = StateObject(wrappedValue: CreateActivityVM(activityService: activityService))
         self.onLogout = onLogout
     }
@@ -81,14 +77,15 @@ struct MainView: View {
                 case .discover:
                     DiscoverView()
                         .environmentObject(discoverListVM)
-                        .environmentObject(discoverMapVM)
+                        // .environmentObject(discoverMapVM)
                         .environmentObject(activitiesVM)
                         .environmentObject(appVM)
                         .environmentObject(createActivityVM)
+                        .environmentObject(supabaseMapVM)
                 case .create:
                     Color.clear // never directly visible
                 case .bookings:
-                    BookingsView(locationService: locationService, activityService: activityService, session: session)
+                    BookingsView(activityService: activityService, session: session)
                         .environmentObject(activitiesVM)
                         .environmentObject(appVM)
                 case .profile:
@@ -109,10 +106,9 @@ struct MainView: View {
 
 #Preview {
     MainView(
-        locationService: PreviewDependencies.locationService,
         activityService: PreviewDependencies.activityService,
         onLogout: { print("Non déconnecté") }
     )
-    .withPreviewDependencies([.locationService, .activityService])
+    .withPreviewDependencies([.activityService])
     .environmentObject(NotificationService())
 }

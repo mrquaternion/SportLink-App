@@ -213,5 +213,5 @@ struct StatisticsView: View {
 }
 
 #Preview("Without") {
-    StatisticsView(userSession: UserSession(locationsService: PreviewDependencies.locationService))
+    StatisticsView(userSession: UserSession())
 }

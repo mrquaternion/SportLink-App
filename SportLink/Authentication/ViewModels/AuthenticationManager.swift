@@ -78,6 +78,17 @@ final class AuthenticationManager {
                 .document(user.uid)
                 .delete()
             
+            let snapshot = try await Firestore.firestore()
+                .collection("activities")
+                .whereField("organizerId", isEqualTo: user.uid)
+                .getDocuments()
+            
+            let batch = Firestore.firestore().batch()
+            snapshot.documents.forEach { doc in
+                batch.deleteDocument(doc.reference)
+            }
+            try await batch.commit()
+            
             return .deleted
         } catch {
             let nsError = error as NSError
@@ -179,15 +190,27 @@ final class AuthenticationManager {
         return completed
     }
     
-    func createUserDoc(uid: String) async throws {
+    func createUserDoc(
+        uid: String,
+        firstname: String? = nil,
+        lastname: String? = nil
+    ) async throws {
         guard let uid = Auth.auth().currentUser?.uid else {
             throw NSError(domain: "Utilisateur", code: 1, userInfo: [NSLocalizedDescriptionKey: "Utilisateur non connecté"])
         }
         
-        let data: [String: Any] = [
+        var data: [String: Any] = [
             "uid": uid,
             "isOnboardingCompleted": false
         ]
+
+        if let firstname, !firstname.isEmpty {
+            data["firstName"] = firstname
+        }
+
+        if let lastname, !lastname.isEmpty {
+            data["lastName"] = lastname
+        }
         
         try await Firestore.firestore()
             .collection("users")

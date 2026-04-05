@@ -16,7 +16,6 @@ enum AuthenticationState {
 }
 
 struct LaunchView: View {
-    @EnvironmentObject var locationsService: LocationService
     @EnvironmentObject var activityService: ActivityService
     
     @State private var authState: AuthenticationState = .loading
@@ -57,7 +56,6 @@ struct LaunchView: View {
                 }
             case .authenticated:
                 MainView(
-                    locationService: locationsService,
                     activityService: activityService,
                     onLogout: {
                         signinVM.resetFields()
@@ -80,7 +78,10 @@ struct LaunchView: View {
             checkAuthenticationOnLaunch()
         }
         .fullScreenCover(isPresented: $showOnboarding) {
-            IdentificationView(vm: signupVM, onCancel: {
+            IdentificationView(
+                vm: signupVM,
+                initialStep: signupVM.onboardingStartStep,
+                onCancel: {
                 showOnboarding = false
                 signupVM.resetAll()
                 authState = .unauthenticated

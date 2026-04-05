@@ -10,10 +10,8 @@ import EventKit
 final class CalendarManager {
     private let store = EKEventStore()
     
-    func addToCalendar(for aid: String, title: String, startDate: Date, endDate: Date, park: Park?) async {
-        guard
-            let park = park,
-            let parkAddress = await PoiSearchVM().parkLocalAddress(for: park)
+    func addToCalendar(for aid: String, title: String, startDate: Date, endDate: Date, location: LocationSnapshot) async {
+        guard let parkAddress = await PoiSearchVM().parkLocalAddress(for: location.parkId)
         else {
             print("Couldn't find the park address.")
             return

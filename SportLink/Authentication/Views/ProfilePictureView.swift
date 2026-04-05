@@ -13,10 +13,19 @@ struct ProfilePictureView: View {
     @ObservedObject var vm: SignupVM
     @Binding var steps: [SignUpStep]
 
+    @StateObject private var cameraManager = CameraManager(rotateCapturedImage: false)
     @State private var image: UIImage?
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showPhotoSourceDialog = false
+    @State private var showPhotoLibraryPicker = false
+    @State private var showCameraCapture = false
 
     var body: some View {
+        let initials = profilePictureInitials(
+            firstname: vm.firstname,
+            lastname: vm.lastname
+        )
+
         VStack(spacing: 60) {
             VStack {
                 /// Back button
@@ -32,7 +41,6 @@ struct ProfilePictureView: View {
                     Spacer()
                 }
                 
-            
                 VStack(alignment: .leading, spacing: 16) {
                     /// Title
                     VStack(alignment: .leading, spacing: 6) {
@@ -57,29 +65,42 @@ struct ProfilePictureView: View {
             /// Preview circle
             ScrollView {
                 VStack(spacing: 24) {
-                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                    Button {
+                        showPhotoSourceDialog = true
+                    } label: {
                         ProfilePictureDisplay(image: image, size: 180, overlayContent: {
-                            Image(systemName: "person.crop.circle.badge.plus")
+                            Text(initials)
+                                .foregroundStyle(.secondary)
                                 .font(.system(size: 72))
-                                
                         })
                     }
-                    .tint(.secondary)
+                    .buttonStyle(.plain)
 
-                    Text("tap_to_choose_a".localizedFirstCapitalized)
-                        .foregroundColor(.secondary)
-                        .font(.headline.weight(.medium))
+                    if image != nil {
+                        /// Remove photo button
+                        Button {
+                            image = nil
+                            selectedPhotoItem = nil
+                        } label: {
+                            Label("remove_photo".localizedFirstCapitalized, systemImage: "trash")
+                                .foregroundStyle(.red)
+                                .font(.headline.weight(.medium))
+                        }
+                    } else {
+                        Text("tap_to_add_a".localizedFirstCapitalized)
+                            .foregroundColor(.secondary)
+                            .font(.headline.weight(.medium))
+                    }
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxWidth: .infinity)
             
             RoundedFilledButton(fill: .defaultColourPrimary) {
-                // Enregistrer photo dans authVM ou passer à l'étape finale
                 vm.picture = image
                 steps.append(.completion)
             } label: {
-                Text("continue".localizedFirstCapitalized)
+                Text(image != nil ? "continue".localizedFirstCapitalized : "skip_for_now".localizedFirstCapitalized)
             }
         }
         .padding(.horizontal)
@@ -87,6 +108,32 @@ struct ProfilePictureView: View {
         .background(.customBackground)
         .onChange(of: selectedPhotoItem) { _, newItem in
             Task { await loadSelectedPhoto(from: newItem) }
+        }
+        .confirmationDialog(
+            "",
+            isPresented: $showPhotoSourceDialog,
+            titleVisibility: .hidden
+        ) {
+            Button("take_picture".localizedFirstCapitalized) {
+                showCameraCapture = true
+            }
+
+            Button("choose_existing".localizedFirstCapitalized) {
+                showPhotoLibraryPicker = true
+            }
+
+            Button("Cancel", role: .cancel) { }
+        }
+        .photosPicker(
+            isPresented: $showPhotoLibraryPicker,
+            selection: $selectedPhotoItem,
+            matching: .images
+        )
+        .fullScreenCover(isPresented: $showCameraCapture) {
+            ProfilePictureCameraCaptureView(cameraManager: cameraManager) { capturedImage in
+                image = capturedImage
+                selectedPhotoItem = nil
+            }
         }
     }
     

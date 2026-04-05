@@ -161,7 +161,8 @@ class UserService: ObservableObject {
             
             return TeammateProfileData(
                 id: uid,
-                fullName: "\(firstname) \(lastname)",
+                firstName: firstname,
+                lastName: lastname,
                 image: photo,
                 city: city,
                 bio: bio,

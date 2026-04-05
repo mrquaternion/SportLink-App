@@ -25,7 +25,7 @@ struct AddAPhotoView: View {
     
     @State private var flashEffect = false
     
-    let infrastructure: Infrastructure
+    let location: LocationSnapshot
     
     private var flashIcon: String {
         switch cameraManager.flashMode {
@@ -111,7 +111,7 @@ struct AddAPhotoView: View {
                     .padding(.bottom, 40)
                 }
                 .sheet(item: $capturedPayload) { payload in
-                    PhotoPreviewView(image: payload.image, exifData: payload.exifData, infra: infrastructure, onDismiss: {
+                    PhotoPreviewView(image: payload.image, exifData: payload.exifData, location: location, onDismiss: {
                         resetVariables()
                     })
                 }
@@ -122,8 +122,13 @@ struct AddAPhotoView: View {
                 .opacity(flashEffect ? 1 : 0)
                 .animation(.easeOut(duration: 0.15), value: flashEffect)
         }
-        .onAppear {
-            LocalizationManager.shared.verifyAuthorization()
+        .task {
+            do {
+                try await LocalizationManager.shared.verifyAuthorization()
+            } catch {
+                print(error)
+            }
+            
             cameraManager.checkAuthorization()
         }
         .onDisappear {
@@ -160,5 +165,5 @@ struct AddAPhotoView: View {
 #Preview {
     let sampleLocation = CLLocationCoordinate2D(latitude: 37.3349, longitude: -122.0090)
     
-    AddAPhotoView(infrastructure: Infrastructure(id: "076-0094", parkIndex: "0256-000", coordinates: sampleLocation, sports: [.soccer]))
+    AddAPhotoView(location: LocationSnapshot.mockSample)
 }

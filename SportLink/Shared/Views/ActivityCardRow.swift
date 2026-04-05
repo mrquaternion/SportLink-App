@@ -25,10 +25,7 @@ struct ActivityCardRow: View {
     let activite: Activity
 
     private var nomDuParc: String {
-        let (_, parcOpt) = activitesVM.infrastructureAndPark(for: activite.infrastructureID)
-        guard let parc = parcOpt else { return "" }
-        
-        return parc.name ?? ""
+        return activite.location.parkName
     }
     
     private var statutAffiche: ActivityState {
@@ -230,7 +227,7 @@ struct ActivityCardRow: View {
         )
         .contentShape(Rectangle())
         .task {
-            self.infrastructureAssets = await activitesVM.loadInfrastructureImages(for: activite.infrastructureID)
+            self.infrastructureAssets = await activitesVM.loadInfrastructureImages(for: activite)
         }
     }
     
@@ -258,11 +255,6 @@ struct ActivityCardRow_Previews: PreviewProvider {
             .withPreviewDependencies([.activityDetailsVM])
             .environment(\.activitySource, .hosting)
             .environmentObject(AppVM())
-            .environmentObject(
-                DiscoverListVM(
-                    serviceEmplacements: PreviewDependencies.locationService,
-                    serviceActivites: PreviewDependencies.activityService
-                )
-            )
+            .environmentObject(DiscoverListVM(serviceActivites: PreviewDependencies.activityService))
     }
 }
