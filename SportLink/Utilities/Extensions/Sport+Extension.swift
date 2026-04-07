@@ -26,13 +26,17 @@ enum Sport: String, Decodable, CaseIterable, Identifiable {
         case .soccer: return "soccer"
         case .basketball: return "basketball"
         case .tennis: return "tennis"
-        case .football: return "football"
+        case .football: return "american_football"
         case .volleyball: return "volleyball"
         case .rugby: return "rugby"
         case .baseball: return "baseball"
         case .pingpong: return "table_tennis"
         case .petanque: return "boules"
         }
+    }
+
+    var backendQueryAliases: Set<String> {
+        Set([rawValue, jsonDecodingName])
     }
     
     var displayName: String {
@@ -120,5 +124,17 @@ extension Sport {
             return .soccer
         }
         return sport
+    }
+
+    static func backendQueryNames(from selectedFilters: Set<String>) -> Set<String> {
+        let selectedSports: [Sport]
+
+        if selectedFilters.contains("all") || selectedFilters.contains("All") {
+            selectedSports = allCases
+        } else {
+            selectedSports = selectedFilters.compactMap(resolved(from:))
+        }
+
+        return Set(selectedSports.flatMap(\.backendQueryAliases))
     }
 }

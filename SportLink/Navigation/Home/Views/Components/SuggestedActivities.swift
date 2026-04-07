@@ -96,9 +96,9 @@ struct ActivityRow: View {
     let activite: Activity
 
     @State private var isFavorites = false
-    @State private var estAppuyee = false
-    @State private var allerAuxDetails = false // déclencheur de nav
-    @State private var bloquerNav = false // pour ne pas naviguer quand on tape Favori
+    @State private var isPressed = false
+    @State private var didReleaseInside = false
+    @State private var goToDetails = false // déclencheur de nav
 
     private var nomDuParc: String {
         return activite.location.parkName
@@ -113,17 +113,24 @@ struct ActivityRow: View {
         ZStack {
             // Rangée “tapable” enveloppée par BoutonGestureScrollView
             GestureButtonScrollView(
-                actionAppui: { withAnimation { estAppuyee = true } },
+                actionAppui: {
+                    didReleaseInside = false
+                    isPressed = true
+                },
                 tempsAppuiLong: 0,
                 actionAppuiLong: {},
-                actionFin: { withAnimation { estAppuyee = false } },
-                actionRelachement: {
-                    // On ne navigue pas si l'utilisateur a tapé le bouton Favori
-                    if bloquerNav {
-                        bloquerNav = false
-                        return
+                actionFin: {
+                    // If touch ended outside, clear pressed state.
+                    if !didReleaseInside {
+                        isPressed = false
                     }
-                    allerAuxDetails = true
+                },
+                actionRelachement: {
+                    didReleaseInside = true
+                    isPressed = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                        goToDetails = true
+                    }
                 }
             ) {
                 HStack(spacing: 12) {
@@ -145,28 +152,7 @@ struct ActivityRow: View {
                             
                             Spacer()
 
-                            // Bouton Favori séparé, n’ouvre pas la nav
-                            Image(systemName: "bookmark")
-                                .symbolVariant(isFavorites ? .fill : .none)
-                                .font(.system(size: 17))
-                                .foregroundStyle(isFavorites ? .red : .primary)
-                                .padding(8)
-                                .background(.ultraThickMaterial)
-                                .clipShape(Circle())
-                                .contentShape(Circle())
-                                .onAppear { isFavorites = activitesVM.isFavorite(activite) }
-                                .onChange(of: activitesVM.isFavorite(activite)) { _, nvValeur in
-                                    if nvValeur == false {
-                                        isFavorites = false
-                                    }
-                                }
-                                .onTapGesture {
-                                    bloquerNav = true    // empêche la nav sur ce tap
-                                    Task {
-                                        isFavorites.toggle()
-                                        await activitesVM.toggleFavorite(for: activite, newState: isFavorites)
-                                    }
-                                }
+                           
                         }
 
                         HStack(alignment: .top) {
@@ -178,17 +164,74 @@ struct ActivityRow: View {
                         }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 13)
-                        .fill(estAppuyee ? Color(.systemGray6) : .customBackgroundComponent)
-                        .stroke(.secondary, lineWidth: 1)
-                )
-                .contentShape(Rectangle())
+                .onChange(of: goToDetails) { _, newValue in
+                    if !newValue { isPressed = false }  // reset when you come back
+                }
             }
+            
+            // quick hack to ahve the bookmark button sit on top and not trigger
+            // the gesture animation of the row view
+            HStack(spacing: 12) {
+                HStack { }.frame(width: 28).allowsHitTesting(false)
+
+                VStack(spacing: 4) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("")
+                                .font(.system(size: 18)).fontWeight(.bold)
+                            Text("")
+                                .lineLimit(1).truncationMode(.tail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .allowsHitTesting(false)
+                        
+                        Spacer()
+
+                        // Bouton Favori séparé, n’ouvre pas la nav
+                        Image(systemName: "bookmark")
+                            .symbolVariant(isFavorites ? .fill : .none)
+                            .font(.system(size: 17))
+                            .foregroundStyle(isFavorites ? .red : .primary)
+                            .padding(8)
+                            .background(.ultraThickMaterial)
+                            .clipShape(Circle())
+                            .contentShape(Circle())
+                            .onAppear { isFavorites = activitesVM.isFavorite(activite) }
+                            .onChange(of: activitesVM.isFavorite(activite)) { _, nvValeur in
+                                if nvValeur == false {
+                                    isFavorites = false
+                                }
+                            }
+                            .onTapGesture {
+                                Task {
+                                    isFavorites.toggle()
+                                    await activitesVM.toggleFavorite(for: activite, newState: isFavorites)
+                                }
+                            }
+                    }
+
+                    HStack(alignment: .top) {
+                        Text("")
+                            .font(.caption2)
+                        Spacer()
+                        Text("")
+                            .font(.system(size: 11)).fontWeight(.semibold)
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+            
         }
-        .navigationDestination(isPresented: $allerAuxDetails) {
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 13)
+                .fill(isPressed ? Color(.systemGray4) : .customBackgroundComponent)
+                .stroke(.secondary, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .navigationDestination(isPresented: $goToDetails) {
             if let id = activite.id,
                let binding = session.bindingActivity(id: id) {
                 

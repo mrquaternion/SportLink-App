@@ -26,7 +26,7 @@ struct CreateActivityView: View {
     @EnvironmentObject var notificationService: NotificationService
     @EnvironmentObject var vm: CreateActivityVM
     
-    @State private var montrerCarte = false
+    @State private var showMap = false
     @State private var temporarySportSelection: Sport? = .soccer
     @State private var temporaryParticipantsCount: Int? = 0
     @State private var temporaryAllowInvites: Bool = true
@@ -57,7 +57,7 @@ struct CreateActivityView: View {
             .onDisappear {
                 vm.resetErrors()
             }
-            .fullScreenCover(isPresented: $montrerCarte) {
+            .fullScreenCover(isPresented: $showMap) {
                 NavigationView {
                     VStack(alignment: .leading, spacing: 14) {
                         (
@@ -80,7 +80,7 @@ struct CreateActivityView: View {
                     .toolbar {
                         ToolbarItem(placement: .navigationBarLeading) {
                             Button("cancel".localizedFirstCapitalized) {
-                                montrerCarte = false
+                                showMap = false
                             }
                             .fontWeight(.medium)
                             .foregroundStyle(.blue)
@@ -88,7 +88,7 @@ struct CreateActivityView: View {
                         
                         ToolbarItem(placement: .navigationBarTrailing) {
                             Button("done".localizedFirstCapitalized) {
-                                montrerCarte = false
+                                showMap = false
                             }
                             .fontWeight(.medium)
                             .tint(vm.selectedInfrastructure == nil ? .gray : .red)
@@ -116,11 +116,9 @@ struct CreateActivityView: View {
                 vm.refreshDates()
             }
         }
-        .onChange(of: vm.selectedSport) { _, nvValeur in
-            if let selectedInfrastructure = vm.selectedInfrastructure,
-               Sport.fromJSONName(selectedInfrastructure.sport) != nvValeur {
-                vm.clearSelectedPark()
-            }
+        .onChange(of: vm.selectedSport) { _, newSport in
+            temporarySportSelection = newSport
+            selectedSportsDisplayNames = [newSport.displayName]
         }
         .onChange(of: vm.selectedInfrastructure) { _, _ in
             Task {
@@ -210,7 +208,7 @@ struct CreateActivityView: View {
         VStack(spacing: 8) {
             MapPreviewButton(
                 vm: vm,
-                montrerCarte: $montrerCarte,
+                montrerCarte: $showMap,
                 sportChoisis: $selectedSportsDisplayNames,
                 infraChoisie: Binding(
                     get: { vm.selectedInfrastructure },
@@ -373,6 +371,9 @@ struct CreateActivityView: View {
                 onClose: { activeOverlay = .none },
                 onConfirm: { confirmed in
                     if let sport = confirmed {
+                        if sport != vm.selectedSport {
+                            vm.resetMapForSelectedSportChange()
+                        }
                         vm.selectedSport = sport
                         selectedSportsDisplayNames = [sport.displayName]
                     }

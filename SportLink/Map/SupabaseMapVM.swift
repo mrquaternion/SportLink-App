@@ -107,13 +107,18 @@ extension SupabaseMapVM {
         Set(selectedSports.compactMap(Sport.resolved(from:)))
     }
 
+    private var selectedSportQueryNames: Set<String> {
+        Sport.backendQueryNames(from: selectedSports)
+    }
+
     func fetchParksOnSearch(bounds: CoordinateBounds?) async {
-        await mapState.fetchParksOnSearch(bounds: bounds, parkMatches: parkMatchesSelectedSports)
+        await mapState.fetchParksOnSearch(bounds: bounds, selectedSports: selectedSportQueryNames, parkMatches: parkMatchesSelectedSports)
     }
 
     func fetchParksOnFirstMapLoadIfNeeded(currentLocation: CLLocation) async {
         await mapState.fetchParksOnFirstMapLoadIfNeeded(
             currentLocation: currentLocation,
+            selectedSports: selectedSportQueryNames,
             parkMatches: parkMatchesSelectedSports
         )
     }

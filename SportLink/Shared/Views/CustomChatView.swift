@@ -157,7 +157,7 @@ struct CustomChatView: View {
                     Text("\(activity.title)".localizedFirstCapitalized)
                         .font(.system(size: 17).weight(.semibold))
                         .foregroundColor(.primary)
-                    Text("7 players")
+                    Text(String(format: NSLocalizedString("players_count_format", comment: ""), participants.count + 1))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

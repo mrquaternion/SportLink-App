@@ -83,6 +83,7 @@ struct ParkInfrastructureMapCanvas<Overlay: View>: View {
                                 selectedParkId = park.id
                             }
                         }
+                        .allowOverlapWithPuck(true)
                         .variableAnchors([
                             ViewAnnotationAnchorConfig(
                                 anchor: .bottomLeft,
@@ -116,6 +117,7 @@ struct ParkInfrastructureMapCanvas<Overlay: View>: View {
                                 selectedInfrastructure = infrastructure
                             }
                         }
+                        .allowOverlapWithPuck(true)
                         .priority(selectedInfrastructure?.id == infrastructure.id ? 999 : 0)
                         .variableAnchors([
                             ViewAnnotationAnchorConfig(anchor: .bottom, offsetY: triangleYOffset / 2)

@@ -67,7 +67,6 @@ struct SupabaseMap: View {
                     .hideEditableButton(!isOrganizer(binding.wrappedValue))
                     .hideJoinButton(!isAbleToJoin(binding.wrappedValue))
                     .isComingFromNotifications(true)
-                    .onDisappear { viewModel.selectedInfrastructure = infrastructureToRestore }
             } else if let activity = selectedActivityFallback {
                 ActivityDetails(activity: .constant(activity))
                     .environmentObject(activitiesVM)
@@ -76,10 +75,20 @@ struct SupabaseMap: View {
                     .hideEditableButton(!isOrganizer(activity))
                     .hideJoinButton(!isAbleToJoin(activity))
                     .isComingFromNotifications(true)
-                    .onDisappear { viewModel.selectedInfrastructure = infrastructureToRestore }
             } else {
                 EmptyView()
             }
+        }
+        .onChange(of: showActivityDetails) { _, isPresented in
+            guard !isPresented else { return }
+            
+            if let infrastructureToRestore {
+                viewModel.selectedInfrastructure = infrastructureToRestore
+                self.infrastructureToRestore = nil
+            }
+            
+            selectedActivityIDForDetails = nil
+            selectedActivityFallback = nil
         }
     }
     
@@ -201,6 +210,7 @@ private struct SupabaseMapCanvas: View {
                 parc: park,
                 selectedStartDate: $viewModel.selectedStartDate,
                 selectedEndDate: $viewModel.selectedEndDate,
+                didActivateActivityDetailsView: $showActivityDetails,
                 onOpenActivity: onInfrastructureActivitySelected
             )
             .environmentObject(activitiesVM)

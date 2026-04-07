@@ -14,6 +14,8 @@ import MapboxMaps
 final class ParkInfrastructureMapState: ObservableObject {
     private static let defaultOffset: CGFloat = 0.05
     private static let maxParkVisible = 20
+    private static let fallbackViewportPaddingFactor = 0.2
+    private static let minimumFallbackViewportSpan = 0.01
 
     private let selectedParkDeselectThreshold = 0.5
     private let minimumParkSpanThreshold = 0.00001
@@ -31,6 +33,22 @@ final class ParkInfrastructureMapState: ObservableObject {
     @Published var cameraBoundsOnLoading: CoordinateBounds?
     @Published var selectedParkId: Int32?
     @Published var selectedParkPolygonPoints: [[[Point]]] = []
+
+    func resetForFreshInitialMapLoad() {
+        hasCompletedInitialMapLoad = false
+        isPerformingInitialMapLoad = false
+        lastIdleCameraState = nil
+
+        viewport = .followPuck(zoom: 13, bearing: .constant(0))
+        parks = []
+        infrastructures = []
+        selectedInfrastructure = nil
+        isLoadingParks = false
+        parkCameraRequestId = 0
+        cameraBoundsOnLoading = nil
+        selectedParkId = nil
+        selectedParkPolygonPoints = []
+    }
 
     func injectSelection(park: SupabasePark, infrastructure: SupabaseInfrastructure) {
         if let existingIndex = parks.firstIndex(where: { $0.id == park.id }) {
@@ -95,6 +113,7 @@ final class ParkInfrastructureMapState: ObservableObject {
 
     func fetchParksOnFirstMapLoadIfNeeded(
         currentLocation: CLLocation,
+        selectedSports: Set<String>,
         parkMatches: (SupabasePark) -> Bool
     ) async {
         guard parks.isEmpty, !hasCompletedInitialMapLoad, !isPerformingInitialMapLoad else { return }
@@ -123,14 +142,42 @@ final class ParkInfrastructureMapState: ObservableObject {
             parkMatches: parkMatches
         )
 
-        guard let fetchedParks = result else { return }
+        let fetchedParks: [SupabasePark]
+        let cameraBounds: CoordinateBounds
+        if let result, !result.isEmpty {
+            fetchedParks = result
+            cameraBounds = bounds
+        } else if let nearestParks = await fetchNearestParks(
+            selectedSports: selectedSports,
+            centerX: currentLocation.coordinate.longitude,
+            centerY: currentLocation.coordinate.latitude
+        ), !nearestParks.isEmpty {
+            fetchedParks = nearestParks
+            cameraBounds = coordinateBoundsForParkCenters(nearestParks) ?? bounds
+        } else {
+            return
+        }
 
         hasCompletedInitialMapLoad = true
         parks = fetchedParks
 
-        if !fetchedParks.isEmpty {
-            cameraBoundsOnLoading = bounds
-            parkCameraRequestId += 1
+        cameraBoundsOnLoading = cameraBounds
+        parkCameraRequestId += 1
+    }
+    
+    private func fetchNearestParks(selectedSports: Set<String>, centerX: Double, centerY: Double) async -> [SupabasePark]? {
+        isLoadingParks = true
+        defer { isLoadingParks = false }
+
+        do {
+            let result = try await SupabaseService
+                .shared
+                .findNearestParks(selectedSports: selectedSports, centerX: centerX, centerY: centerY)
+            
+            return result
+        } catch {
+            print("Unable to fetch parks relative to current camera's bounds: \(error)")
+            return nil
         }
     }
 
@@ -152,6 +199,7 @@ final class ParkInfrastructureMapState: ObservableObject {
 
     func fetchParksOnSearch(
         bounds: CoordinateBounds?,
+        selectedSports: Set<String>,
         parkMatches: (SupabasePark) -> Bool
     ) async {
         guard let bounds else { return }
@@ -166,6 +214,16 @@ final class ParkInfrastructureMapState: ObservableObject {
 
         if let fetchedParks = result, !fetchedParks.isEmpty {
             parks = fetchedParks
+        }
+        
+        if let fetchParks = result, fetchParks.isEmpty {
+            let newResult = await fetchNearestParks(selectedSports: selectedSports, centerX: bounds.center.longitude, centerY: bounds.center.latitude)
+            if let fetchParks = newResult, !fetchParks.isEmpty {
+                print(fetchParks)
+                parks = fetchParks
+                cameraBoundsOnLoading = coordinateBoundsForParkCenters(fetchParks)
+                parkCameraRequestId += 1
+            }
         }
     }
 
@@ -254,7 +312,7 @@ final class ParkInfrastructureMapState: ObservableObject {
                 longitude: (minX + maxX) / 2
             )
 
-            let result = try await SupabaseService
+            var result = try await SupabaseService
                 .shared
                 .getParks(
                     minX: minX,
@@ -274,6 +332,27 @@ final class ParkInfrastructureMapState: ObservableObject {
             print("Unable to fetch parks relative to current camera's bounds: \(error)")
             return nil
         }
+    }
+
+    private func coordinateBoundsForParkCenters(_ parks: [SupabasePark]) -> CoordinateBounds? {
+        let coordinates = parks.map(\.center.value.coordinates)
+        guard let bounds = computedCoordinateBounds(coordinates) else { return nil }
+
+        let latSpan = max(bounds.latitudeSpan, Self.minimumFallbackViewportSpan)
+        let lonSpan = max(bounds.longitudeSpan, Self.minimumFallbackViewportSpan)
+        let latPadding = latSpan * Self.fallbackViewportPaddingFactor
+        let lonPadding = lonSpan * Self.fallbackViewportPaddingFactor
+
+        return CoordinateBounds(
+            southwest: CLLocationCoordinate2D(
+                latitude: bounds.south - latPadding,
+                longitude: bounds.west - lonPadding
+            ),
+            northeast: CLLocationCoordinate2D(
+                latitude: bounds.north + latPadding,
+                longitude: bounds.east + lonPadding
+            )
+        )
     }
 
     private func hasCameraMovedAway(current: CoordinateBounds?, initial: CoordinateBounds) -> Bool {

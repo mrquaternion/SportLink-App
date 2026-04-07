@@ -62,8 +62,8 @@ struct ParkViewAnnotation: View {
             Text(text)
                 .foregroundStyle(.white)
                 .font(.footnote.weight(.bold))
-                .stroke(color: .black, width: 0.5)
-                .frame(width: 110, alignment: .leading)
+                .stroke(color: .black, width: 0.4)
+                .frame(width: 120, alignment: .leading)
                 .lineLimit(2)
         }
     }

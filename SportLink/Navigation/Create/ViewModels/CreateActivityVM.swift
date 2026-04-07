@@ -116,16 +116,14 @@ class CreateActivityVM: ObservableObject {
     }
     
     func clearMapStateAndFielsOnExit() {
-        mapState.viewport = .followPuck(zoom: 13, bearing: .constant(0))
-        mapState.parks = []
-        mapState.infrastructures = []
-        mapState.selectedParkPolygonPoints = []
-        mapState.selectedParkId = nil
-        mapState.selectedInfrastructure = nil
-        mapState.cameraBoundsOnLoading = nil
+        mapState.resetForFreshInitialMapLoad()
         title = ""
         description = ""
         participantsCount = 0
+    }
+
+    func resetMapForSelectedSportChange() {
+        mapState.resetForFreshInitialMapLoad()
     }
 
     private func bindMapState() {
@@ -482,22 +480,17 @@ class CreateActivityVM: ObservableObject {
     func fetchParksOnFirstMapLoadIfNeeded(currentLocation: CLLocation) async {
         await mapState.fetchParksOnFirstMapLoadIfNeeded(
             currentLocation: currentLocation,
+            selectedSports: selectedSport.backendQueryAliases,
             parkMatches: parkMatchesSelectedSports
         )
     }
 
     func parkMatchesSelectedSports(_ park: SupabasePark) -> Bool {
-        let selectedSportName = selectedSport.jsonDecodingName
-        guard selectedSportName != "all" else { return true }
-
-        return park.sports.contains(selectedSportName)
+        park.sports.contains { Sport.resolved(from: $0) == selectedSport }
     }
 
     func infrastructureMatchesSelectedSports(_ infrastructure: SupabaseInfrastructure) -> Bool {
-        let selectedSportName = selectedSport.jsonDecodingName
-        guard selectedSportName != "all" else { return true }
-
-        return infrastructure.sport == selectedSportName
+        Sport.resolved(from: infrastructure.sport) == selectedSport
     }
     
     func refreshPreview() async {
@@ -563,7 +556,7 @@ extension CreateActivityVM {
 
     func prepareInjectedSelectionIfNeeded() async -> Bool { await mapState.prepareSelectedParkIfNeeded(infrastructureMatches: infrastructureMatchesSelectedSports) }
 
-    func fetchParksOnSearch(bounds: CoordinateBounds?) async { await mapState.fetchParksOnSearch(bounds: bounds, parkMatches: parkMatchesSelectedSports) }
+    func fetchParksOnSearch(bounds: CoordinateBounds?) async { await mapState.fetchParksOnSearch(bounds: bounds, selectedSports: selectedSport.backendQueryAliases, parkMatches: parkMatchesSelectedSports) }
     
     func cacheIdleCameraState(_ cameraState: CameraState) { mapState.cacheIdleCameraState(cameraState) }
 

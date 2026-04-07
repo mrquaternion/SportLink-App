@@ -8,6 +8,7 @@
 import SwiftUI
 import AVFoundation
 import CoreLocation
+import ActivityIndicatorView
 
 struct PhotoPreviewView: View {
     let image: IdentifiableImage
@@ -110,7 +111,8 @@ struct PhotoPreviewView: View {
                     }
                 } label: {
                     if isBeingSubmit {
-                        ProgressView()
+                        ActivityIndicatorView(isVisible: $isBeingSubmit, type: .arcs(count: 1, lineWidth: 3))
+                            .foregroundStyle(.white)
                     } else {
                         HStack {
                             Image("upload")

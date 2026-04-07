@@ -22,13 +22,15 @@ struct InfrastructureSheetDetails: View {
     var parentPark: SupabasePark
     @Binding var selectedStartDate: Date
     @Binding var selectedEndDate: Date?
+    @Binding var didActivateActivityDetailsView: Bool
     let onOpenActivity: (Activity) -> Void
     
-    init(infra: SupabaseInfrastructure, parc: SupabasePark, selectedStartDate: Binding<Date>, selectedEndDate: Binding<Date?>, onOpenActivity: @escaping (Activity) -> Void) {
+    init(infra: SupabaseInfrastructure, parc: SupabasePark, selectedStartDate: Binding<Date>, selectedEndDate: Binding<Date?>, didActivateActivityDetailsView: Binding<Bool>, onOpenActivity: @escaping (Activity) -> Void) {
         self.infrastructure = infra
         self.parentPark = parc
         _selectedStartDate = selectedStartDate
         _selectedEndDate = selectedEndDate
+        _didActivateActivityDetailsView = didActivateActivityDetailsView
         self.onOpenActivity = onOpenActivity
     }
     
@@ -115,6 +117,8 @@ struct InfrastructureSheetDetails: View {
                 
                 // create an activity directly from the infrastructure
                 Button {
+                    // typical workflow: we dismiss the sheet, then do injection on the create activity view model
+                    // then show the create activity view
                     dismiss()
                     createActivityVM.selectedSport = Sport.fromJSONName(infrastructure.sport)
                     createActivityVM.injectSelection(park: parentPark, infrastructure: infrastructure)
@@ -151,7 +155,7 @@ struct InfrastructureSheetDetails: View {
             } else {
                 // show the organized activities to this infrastructure
                 ForEach(viewModel.activitiesForInfrastructure(id: String(infrastructure.id)), id: \.id) { activite in
-                    ActivityRowMap(activity: activite) {
+                    ActivityRowMap(activity: activite, didActivateActivityDetailsView: $didActivateActivityDetailsView) {
                         onOpenActivity(activite)
                     }
                 }
@@ -188,58 +192,86 @@ struct InfrastructureSheetDetails: View {
 
 struct ActivityRowMap: View {
     let activity: Activity
+    @Binding var didActivateActivityDetailsView: Bool
     let onTap: () -> Void
+    
+    @State private var isPressed = false
+    @State private var didReleaseInside = false
     
     var body: some View {
         let (heureDebut, heureFin) = activity.formattedTimeWindow()
         let spotsLeft = max(activity.numberOfPlayers - activity.players.count, 0)
         
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: Sport.fromJSONName(activity.sport).icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        Circle()
-                            .fill(Color.defaultColourPrimary)
-                    )
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(activity.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(2)
+        GestureButtonScrollView(
+            actionAppui: {
+                didReleaseInside = false
+                isPressed = true
+            },
+            tempsAppuiLong: 0,
+            actionAppuiLong: {},
+            actionFin: {
+                // If touch ended outside, clear pressed state.
+                if !didReleaseInside {
+                    isPressed = false
+                }
+            },
+            actionRelachement: {
+                didReleaseInside = true
+                isPressed = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                    onTap()
+                }
+            }
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: Sport.fromJSONName(activity.sport).icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 28, height: 28)
+                        .background(
+                            Circle()
+                                .fill(Color.defaultColourPrimary)
+                        )
                     
-                    Text("\(heureDebut) - \(heureFin)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(activity.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                        
+                        Text("\(heureDebut) - \(heureFin)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    
+                    Spacer()
+                    
+                    statusBadge(for: activity.status)
                 }
                 
-                Spacer()
-                
-                statusBadge(for: activity.status)
+                HStack(spacing: 8) {
+                    Label(String(format: NSLocalizedString("spots_left_format", comment: ""), spotsLeft), systemImage: "person.2.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    
+                    Spacer()
+                }
             }
-            
-            HStack(spacing: 8) {
-                Label(String(format: NSLocalizedString("spots_left_format", comment: ""), spotsLeft), systemImage: "person.2.fill")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                
-                Spacer()
+            .onChange(of: didActivateActivityDetailsView) { _, newValue in
+                if !newValue { isPressed = false }  // reset when you come back
             }
         }
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.customBackgroundSecond.opacity(0.55))
+                .fill(isPressed ? Color(.systemGray4) : .customBackgroundComponent)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .stroke(Color.gray.opacity(0.2), lineWidth: 0.8)
                 )
         )
         .contentShape(Rectangle())
-        .onTapGesture { onTap() }
     }
     
     private func statusBadge(for status: ActivityState) -> some View {
@@ -253,4 +285,9 @@ struct ActivityRowMap: View {
                     .fill(Color(status.color).opacity(0.14))
             )
     }
+}
+
+#Preview {
+    @Previewable @State var didActivateActivityDetailsView = false
+    ActivityRowMap(activity: Activity.mockSamples[0], didActivateActivityDetailsView: $didActivateActivityDetailsView, onTap: {})
 }

@@ -46,23 +46,25 @@ struct ActivityDetailsInteractiveMapFullscreen: View {
 
                 MapViewAnnotation(coordinate: infraCoordinates) {
                     VStack(spacing: 8) {
+                        Text(parkName)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 8)
+                            .background(.regularMaterial, in: .capsule)
+                        
                         InfrastructureViewAnnotation(
                             sportName: sport.jsonDecodingName,
                             eventsCount: 0,
                             shapeScale: 36,
-                            triangleYOffset: 14,
+                            triangleYOffset: 16,
                             isSelected: false,
                             action: {}
                         )
-                        
-                        Text(parkName)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .stroke(color: .white, width: 0.7)
                     }
                 }
                 .variableAnchors([
-                    ViewAnnotationAnchorConfig(anchor: .bottom, offsetY: 7)
+                    ViewAnnotationAnchorConfig(anchor: .bottom)
                 ])
             }
             .mapStyle(.outdoors)
