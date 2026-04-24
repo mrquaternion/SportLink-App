@@ -78,60 +78,6 @@ class NotificationService: ObservableObject {
         }
     }
     
-    func markNotificationStatus(for notification: AppNotification, newStatus: NotificationStatus, winners: [ParticipantInfo]) async throws {
-        guard let nid = notification.id else { throw URLError(.badServerResponse) /* for now, not a good habit */ }
-       
-        let notificationRef = Firestore.firestore()
-            .collection("notifications")
-            .document(nid)
-        
-        guard let activityID = notification.activityId else { throw NotificationError.missingActivityID }
-        
-        let activityRef = Firestore.firestore()
-            .collection("activities")
-            .document(activityID)
-        
-        // verify that the activity exists before updating
-        let activitySnapshot = try await activityRef.getDocument()
-        guard activitySnapshot.exists else { throw NotificationError.activityNotFound(activityID) }
-        
-        switch notification.type {
-        case .activityFinishedConfirm_Organizer:
-            try await activityRef.updateData(["winners": winners.map { $0.id }])
-        case .activityInvitation:
-            // MARK: To fill
-            break
-        }
-        
-        try await notificationRef.updateData(["status": newStatus.rawValue])
-    }
-
-    func sendActivityInvitation(to userId: String, activityId: String) async throws {
-        let ref = Firestore.firestore().collection("notifications")
-
-        let existingInviteSnapshot = try await ref
-            .whereField("userId", isEqualTo: userId)
-            .whereField("activityId", isEqualTo: activityId)
-            .whereField("type", isEqualTo: NotificationType.activityInvitation.rawValue)
-            .whereField("status", isEqualTo: NotificationStatus.unread.rawValue)
-            .limit(to: 1)
-            .getDocuments()
-
-        if existingInviteSnapshot.documents.first != nil {
-            throw NotificationError.invitationAlreadySent
-        }
-
-        let dto = AppNotificationDTO(
-            userId: userId,
-            type: NotificationType.activityInvitation.rawValue,
-            activityId: activityId,
-            status: NotificationStatus.unread.rawValue,
-            createdAt: nil
-        )
-
-        _ = try ref.addDocument(from: dto)
-    }
-    
     func stopListening() {
         listener?.remove()
         listener = nil

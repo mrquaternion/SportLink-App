@@ -261,7 +261,7 @@ struct TeammateProfileView: View {
                     guard let aid = activity.id else { return }
                     await MainActor.run { inviteVM.sendingActivityID = aid }
                     do {
-                        try await notificationService.sendActivityInvitation(to: teammateID, activityId: aid)
+                        try await NotificationRepository.shared.sendActivityInvitation(to: teammateID, activityId: aid)
                         await MainActor.run {
                             inviteVM.invitedActivityIDs.insert(aid)
                         }

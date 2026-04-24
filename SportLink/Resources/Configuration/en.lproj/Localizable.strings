@@ -350,3 +350,8 @@
 "contact_us" = "contact us";
 "open_source_licenses" = "Open Source Licenses";
 "search_this_area" = "search this area";
+"remove_participants" = "remove participants";
+"confirmation_participant_removal" = "are you sure to remove this player from the activity?";
+"unable_to_remove_player_from_activity" = "impossible to remove this player for now";
+"no" = "no";
+"yes" = "yes";

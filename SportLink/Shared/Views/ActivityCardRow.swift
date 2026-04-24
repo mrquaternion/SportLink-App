@@ -183,7 +183,7 @@ struct ActivityCardRow: View {
                                     try await serviceActivites.updateParticipants(
                                         for: aid,
                                         with: utilisateur.uid,
-                                        remove: true
+                                        remove: false
                                     )
                                     
                                     if let binding = vm.bindingActivite(id: aid) {

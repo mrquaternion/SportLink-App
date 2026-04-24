@@ -25,21 +25,20 @@ struct ActivityDetailsContent: View {
     @State private var showRouteConfirmation = false
     @State private var mapRouteItem: MKMapItem?
     
-    @State private var organizerInfo: ParticipantInfo?
-    
     @State private var showFavouritesDialog = false
     @State private var showLeaveDialog = false
     @State private var showAlreadyAddedToCalendar = false
     
     @State private var etendre = false
     @State private var angleRotationChevron: Double = 0
-    @State private var participantsInfo: [ParticipantInfo] = []
     
     @StateObject private var chatLogVM: ChatLogVM
     
     var activity: Activity
     @Binding var isFavourite: Bool
     @Binding var showInteractiveMapFullscreen: Bool
+    @Binding var organizerInfo: ParticipantInfo?
+    @Binding var participantsInfo: [ParticipantInfo]
     let updateNotificationStatus: (() -> Void)?
     
     let couleurDeFondDistance = Color(red: 0.784, green: 0.231, blue: 0.216)
@@ -53,11 +52,6 @@ struct ActivityDetailsContent: View {
         let (_, tempsDebut, tempsFin) = activity.date.displayFormat
         return (date, "\(tempsDebut) - \(tempsFin)")
     }
-
-    private var peopleTaskKey: String {
-        let participantsKey = activity.players.map(\.value).joined(separator: "|")
-        return "\(activity.organizerID.value)|\(participantsKey)"
-    }
     
     private var estNonRejoignable: Bool {
         activity.status == .full ||
@@ -68,11 +62,15 @@ struct ActivityDetailsContent: View {
         activity: Activity,
         isFavourite: Binding<Bool>,
         showInteractiveMapFullscreen: Binding<Bool>,
+        organizerInfo: Binding<ParticipantInfo?>,
+        participantsInfo: Binding<[ParticipantInfo]>,
         updateNotificationStatus: (() -> Void)?
     ) {
         self.activity = activity
         _isFavourite = isFavourite
         _showInteractiveMapFullscreen = showInteractiveMapFullscreen
+        _organizerInfo = organizerInfo
+        _participantsInfo = participantsInfo
         self.updateNotificationStatus = updateNotificationStatus
         
         _chatLogVM = StateObject(wrappedValue: ChatLogVM(activityID: activity.id ?? ""))
@@ -130,7 +128,7 @@ struct ActivityDetailsContent: View {
                         try await activityService.updateParticipants(
                             for: activity.id!,
                             with: utilisateur.uid,
-                            remove: false
+                            remove: true
                         )
                         
                         await activitiesVM.updateStatusAndSpots(activityId: activity.id!)
@@ -145,10 +143,6 @@ struct ActivityDetailsContent: View {
             }
         } message: {
             Text("leaving_this_activity_will".localizedFirstCapitalized)
-        }
-        .task(id: peopleTaskKey) {
-            organizerInfo = await activitiesVM.fetchUserInfo(for: activity.organizerID.value)
-            participantsInfo = await activitiesVM.participantImagesAndNames(participantIds: activity.players)
         }
     }
     
@@ -310,7 +304,7 @@ struct ActivityDetailsContent: View {
     
     @ViewBuilder
     private var participants: some View {
-        let organizerInitials = profilePictureInitials(from: organizerInfo?.name ?? "")
+        let organizerInitials = profilePictureInitials(firstname: organizerInfo?.firstname, lastname: organizerInfo?.lastname)
 
         /// Organizator
         HStack {
@@ -324,7 +318,7 @@ struct ActivityDetailsContent: View {
                     .foregroundStyle(.white, Color(.systemGray2))
             })
             
-            if let name = organizerInfo?.name {
+            if let name = organizerInfo?.firstname {
                 Text(name)
                     .font(.subheadline)
             }
@@ -342,7 +336,7 @@ struct ActivityDetailsContent: View {
                     VStack {
                         HFlow(horizontalAlignment: .leading, verticalAlignment: .top) {
                             ForEach(participantsInfo) { participant in
-                                let participantInitials = profilePictureInitials(from: participant.name)
+                                let participantInitials = profilePictureInitials(firstname: participant.firstname, lastname: participant.lastname)
 
                                 HStack {
                                     ProfilePictureDisplay(image: participant.image, size: 34, overlayContent: {
@@ -351,7 +345,7 @@ struct ActivityDetailsContent: View {
                                             .foregroundStyle(.white, Color(.systemGray2))
                                     })
                                     
-                                    Text(participant.name)
+                                    Text(participant.firstname)
                                         .font(.subheadline)
                                 }
                                 .padding(.vertical, 6)
@@ -479,7 +473,7 @@ struct ActivityDetailsContent: View {
                         try await activityService.updateParticipants(
                             for: activity.id!,
                             with: utilisateur.uid,
-                            remove: true
+                            remove: false
                         )
                         
                         if activitiesVM.isFavorite(activity) {
@@ -560,9 +554,20 @@ struct ActivityDetailsContent_Previews: PreviewProvider {
             activity: Activity.mockSamples[0],
             isFavourite: .constant(false),
             showInteractiveMapFullscreen: .constant(false),
+            organizerInfo: .constant(ParticipantInfo.mockSamples[0]),
+            participantsInfo: .constant([ParticipantInfo.mockSamples[1]]),
             updateNotificationStatus: nil
         )
         .withPreviewDependencies([.activityService, .activityDetailsVM])
         .environmentObject(AppVM())
+    }
+}
+
+extension ParticipantInfo {
+    static var mockSamples: [ParticipantInfo] {
+        return [
+            ParticipantInfo(id: UUID().uuidString, firstname: "Michel", lastname: "Lamothe", image: UIImage(named: "Alexandre")),
+            ParticipantInfo(id: UUID().uuidString, firstname: "Mathias", lastname: "La Rochelle", image: nil),
+        ]
     }
 }

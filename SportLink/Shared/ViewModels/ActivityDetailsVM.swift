@@ -61,6 +61,24 @@ class ActivityDetailsVM: ObservableObject {
     func deleteActivity(_ activity: Activity) async {
         await activityService.deleteActivity(activity)
     }
+    
+    func removePlayerFromActivity(activityId: String?, playerId: String) async -> Result<Void, Error> {
+        guard let activityId else { return .failure(URLError(.cannotDecodeRawData)) }
+        
+        do {
+            // critical operation
+            try await activityService.updateParticipants(for: activityId, with: playerId, remove: true)
+        } catch {
+            return .failure(error)
+        }
+        
+        // Non-critical operation
+        Task {
+            try? await NotificationRepository.shared.sendParticipantRemovalFromActivity(to: playerId, activityId: activityId)
+        }
+        
+        return .success(())
+    }
 
     func isFavorite(_ a: Activity) -> Bool {
         guard let aid = a.id else { return false }

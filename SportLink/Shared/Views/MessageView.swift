@@ -55,8 +55,8 @@ struct MessageView: View {
                     
                     VStack(alignment: .leading, spacing: 2) {
                         /// If should display username
-                        if let name = getSenderName(message.senderId.value), renderModel.showSenderName {
-                            Text(name.capitalized)
+                        if let fullname = getSenderName(message.senderId.value), renderModel.showSenderName {
+                            Text(fullname.0.capitalized)
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(.primary)
                         }
@@ -158,11 +158,11 @@ struct MessageView: View {
         return senderInfo.image
     }
     
-    private func getSenderName(_ senderId: String) -> String? {
+    private func getSenderName(_ senderId: String) -> (String, String)? {
         guard let senderInfo = participants.first(where: { $0.id == senderId }) else {
             return nil
         }
-        return senderInfo.name
+        return (senderInfo.firstname, senderInfo.lastname)
     }
 
     private func getSenderInitials(_ senderId: String) -> String {
@@ -170,10 +170,13 @@ struct MessageView: View {
             return "?"
         }
 
-        let initials = profilePictureInitials(from: senderName)
+        let initials = profilePictureInitials(
+            firstname: senderName.0,
+            lastname: senderName.1
+        )
+            
         return initials.isEmpty ? "?" : initials
     }
-    
 }
 
 #Preview {

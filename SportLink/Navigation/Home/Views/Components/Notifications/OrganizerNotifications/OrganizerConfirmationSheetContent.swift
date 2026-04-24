@@ -287,10 +287,8 @@ struct ThirdPageContent: View {
                             Text("participants".localizedFirstCapitalized)
                                 .font(.callout)
                                 .fontWeight(.medium)
-                            
                             +
-                            
-                            Text(losers.map(\.name).joined(separator: ", "))
+                            Text(losers.map(\.firstname).joined(separator: ", "))
                                 .font(.callout)
                         )
                     }
@@ -307,7 +305,7 @@ struct ThirdPageContent: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                             
-                            Text(winners.map(\.name).joined(separator: ", "))
+                            Text(winners.map(\.firstname).joined(separator: ", "))
                                 .font(.callout)
                         }
                         
@@ -316,7 +314,7 @@ struct ThirdPageContent: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                             
-                            Text(losers.map(\.name).joined(separator: ", "))
+                            Text(losers.map(\.firstname).joined(separator: ", "))
                                 .font(.callout)
                         }
                     }
@@ -369,7 +367,7 @@ struct HeightPreferenceKey: PreferenceKey {
     @Previewable @State var showSheet = true
     
     let participantInfos = User.mockSamples.map { user in
-        ParticipantInfo(id: user.id!, name: user.firstname, image: nil)
+        ParticipantInfo(id: user.id!, firstname: user.firstname, lastname: user.lastname, image: nil)
     }
     
     VStack {
@@ -391,7 +389,7 @@ struct HeightPreferenceKey: PreferenceKey {
 
 #Preview("Page 2") {
     let participantInfos = User.mockSamples.map { user in
-        ParticipantInfo(id: user.id!, name: user.firstname, image: nil)
+        ParticipantInfo(id: user.id!, firstname: user.firstname, lastname: user.lastname, image: nil)
     }
     
     VStack { Text("hello_world".localizedFirstCapitalized) }
@@ -410,17 +408,13 @@ struct HeightPreferenceKey: PreferenceKey {
 }
 
 #Preview("Page 3") {
-    let participantInfos = User.mockSamples.map { user in
-        ParticipantInfo(id: user.id!, name: user.firstname, image: nil)
-    }
-    
     VStack { Text("hello_world".localizedFirstCapitalized) }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(isPresented: .constant(true)) {
             ThirdPageContent(
                 activity: Activity.mockSamples[0],
                 winners: .constant([]),
-                losers: .constant(participantInfos),
+                losers: .constant(ParticipantInfo.mockSamples),
                 hasNoWinner: true,
                 noWinnerReason: .draw
             )

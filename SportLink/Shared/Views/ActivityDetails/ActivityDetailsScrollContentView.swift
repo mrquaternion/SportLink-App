@@ -12,6 +12,8 @@ struct ActivityDetailsScrollContentView: View {
     @Binding var headerOpacity: CGFloat
     @Binding var isFavourite: Bool
     @Binding var showInteractiveMapFullscreen: Bool
+    @Binding var organizerInfo: ParticipantInfo?
+    @Binding var participantsInfo: [ParticipantInfo]
     
     let isPlaceholderHeader: Bool
     let firstHeaderAsset: InfrastructureImageAsset
@@ -65,6 +67,8 @@ struct ActivityDetailsScrollContentView: View {
                 activity: activity,
                 isFavourite: $isFavourite,
                 showInteractiveMapFullscreen: $showInteractiveMapFullscreen,
+                organizerInfo: $organizerInfo,
+                participantsInfo: $participantsInfo,
                 updateNotificationStatus: updateNotificationStatus
             )
         }
@@ -110,6 +114,8 @@ struct ActivityDetailsScrollContentView: View {
         headerOpacity: $headerOpacity,
         isFavourite: $isFavourite,
         showInteractiveMapFullscreen: $showInteractiveMapFullscreen,
+        organizerInfo: .constant(ParticipantInfo.mockSamples[0]),
+        participantsInfo: .constant([ParticipantInfo.mockSamples[1]]),
         isPlaceholderHeader: false,
         firstHeaderAsset: .placeholder(sport: .soccer),
         infrastructureAssets: [

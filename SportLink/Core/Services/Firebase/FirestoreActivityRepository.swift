@@ -143,11 +143,11 @@ struct FirestoreActivityRepository: ActivityRepository {
         
         if remove {
             try await requeteSnapshot.updateData([
-                "playerIds": FieldValue.arrayUnion([pid])
+                "playerIds": FieldValue.arrayRemove([pid])
             ])
         } else {
             try await requeteSnapshot.updateData([
-                "playerIds": FieldValue.arrayRemove([pid])
+                "playerIds": FieldValue.arrayUnion([pid])
             ])
         }
     }

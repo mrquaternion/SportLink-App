@@ -351,3 +351,9 @@
 "contact_us" = "nous contacter";
 "open_source_licenses" = "Licences Open Source";
 "search_this_area" = "rafraîchir la zone";
+"remove_participants" = "retirer participants";
+"confirmation_participant_removal" = "êtes-vous certain de vouloir retirer ce joueur de l'activité ?";
+"unable_to_remove_player_from_activity" = "impossible de retirer ce joueur pour le moment";
+"no" = "non";
+"yes" = "oui";
+

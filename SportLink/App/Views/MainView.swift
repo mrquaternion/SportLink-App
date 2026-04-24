@@ -48,7 +48,6 @@ struct MainView: View {
                 CreateActivityView()
                     .environmentObject(appVM)
                     .environmentObject(session)
-                    .environmentObject(notificationService)
                     .environmentObject(createActivityVM)
             }
         }

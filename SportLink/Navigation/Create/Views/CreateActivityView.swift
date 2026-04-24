@@ -23,7 +23,6 @@ struct CreateActivityView: View {
     @Environment(\.scenePhase) var scenePhase
     @EnvironmentObject var appVM: AppVM
     @EnvironmentObject var userSession: UserSession
-    @EnvironmentObject var notificationService: NotificationService
     @EnvironmentObject var vm: CreateActivityVM
     
     @State private var showMap = false
@@ -310,7 +309,7 @@ struct CreateActivityView: View {
                         guard let aid = aid else { return }
                         
                         for teammateID in Array(selectedTeammates) {
-                            try await notificationService.sendActivityInvitation(to: teammateID, activityId: aid)
+                            try await NotificationRepository.shared.sendActivityInvitation(to: teammateID, activityId: aid)
                         }
                         
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {

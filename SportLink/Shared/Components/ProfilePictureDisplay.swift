@@ -7,19 +7,12 @@
 
 import SwiftUI
 
-func profilePictureInitials(
-    firstname: String?,
-    lastname: String?
-) -> String {
+func profilePictureInitials(firstname: String?, lastname: String?) -> String {
     let fullname = [firstname, lastname]
         .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
         .filter { !$0.isEmpty }
         .joined(separator: " ")
 
-    return profilePictureInitials(from: fullname)
-}
-
-func profilePictureInitials(from fullname: String) -> String {
     let trimmedName = fullname.trimmingCharacters(in: .whitespacesAndNewlines)
 
     let formatter = PersonNameComponentsFormatter()

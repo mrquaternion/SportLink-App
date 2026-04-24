@@ -67,7 +67,7 @@ struct ParticipantView: View {
             .frame(width: 48, height: 48)
             .clipShape(Circle())
             
-            Text(participant.name)
+            Text(participant.firstname)
                 .font(.callout)
                 .lineLimit(1)
                 .frame(maxWidth: 64)

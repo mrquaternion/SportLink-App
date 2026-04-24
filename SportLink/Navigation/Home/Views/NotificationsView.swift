@@ -245,7 +245,7 @@ struct NotificationsView: View {
         
         Task {
             do {
-                try await notificationsService.markNotificationStatus(for: notif, newStatus: newStatus, winners: winners)
+                try await NotificationRepository.shared.markNotificationStatus(for: notif, newStatus: newStatus, winners: winners)
             } catch {
                 notificationItems[index].0.status = revertStatus
                 print("Failed to update notification as \(revertStatus.rawValue): \(error)")
