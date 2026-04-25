@@ -66,8 +66,9 @@ struct MapPreview: View {
                     }
                 }
             } else {
-                ProgressView()
+                RoundedRectangle(cornerRadius: 16)
                     .frame(height: 150)
+                    .shimmer(.default(for: colourScheme))
             }
         }
         .onAppear { refresh() }

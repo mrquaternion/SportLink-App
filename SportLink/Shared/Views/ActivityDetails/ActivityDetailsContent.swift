@@ -15,6 +15,7 @@ struct ActivityDetailsContent: View {
     @Environment(\.isInFavouriteView) var isInFavouriteView
     @Environment(\.isComingFromNotifications) var isComingFromNotifications
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) var colourScheme
     
     // MARK: Variables et propriétés calculées
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
@@ -40,8 +41,6 @@ struct ActivityDetailsContent: View {
     @Binding var organizerInfo: ParticipantInfo?
     @Binding var participantsInfo: [ParticipantInfo]
     let updateNotificationStatus: (() -> Void)?
-    
-    let couleurDeFondDistance = Color(red: 0.784, green: 0.231, blue: 0.216)
     
     private var coordsInfrastructure: CLLocationCoordinate2D {
         return CLLocationCoordinate2D(latitude: activity.location.latitude, longitude: activity.location.longitude)
@@ -309,20 +308,33 @@ struct ActivityDetailsContent: View {
         let organizerInitials = profilePictureInitials(firstname: organizerInfo?.firstname, lastname: organizerInfo?.lastname)
 
         /// Organizator
-        HStack {
+        VStack(alignment: .leading) {
             Text("organizer".localizedFirstCapitalized)
                 .font(.headline)
                 .foregroundColor(.primary)
             
-            ProfilePictureDisplay(image: organizerInfo?.image, size: 34, overlayContent: {
-                Text(organizerInitials.isEmpty ? "?" : organizerInitials)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white, Color(.systemGray2))
-            })
-            
-            if let name = organizerInfo?.firstname {
-                Text(name)
-                    .font(.subheadline)
+            HStack(spacing: 16) {
+                if let image = organizerInfo?.image {
+                    ProfilePictureDisplay(image: image, size: 42, overlayContent: {
+                        Text(organizerInitials.isEmpty ? "?" : organizerInitials)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white, Color(.systemGray2))
+                    })
+                } else {
+                    Circle()
+                        .frame(width: 40, height: 40)
+                        .shimmer(.default(for: colourScheme, speed: 1.5))
+                }
+                
+                if let name = organizerInfo?.firstname {
+                    Text(name)
+                        .font(.headline)
+                        .fontWeight(.regular)
+                } else {
+                    RoundedRectangle(cornerRadius: 6)
+                        .frame(width: 200, height: 20)
+                        .shimmer(.default(for: colourScheme, speed: 1.5))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,7 +362,7 @@ struct ActivityDetailsContent: View {
                                     Text(participant.firstname)
                                         .font(.subheadline)
                                 }
-                                .padding(.vertical, 6)
+                                .padding(.vertical, 8)
                                 .padding(.horizontal, 12)
                                 .background(
                                     RoundedRectangle(cornerRadius: 10)
@@ -381,9 +393,9 @@ struct ActivityDetailsContent: View {
                             .stroke(.gray, lineWidth: 1)
                     )
                 } else {
-                    Label("no_participants_yet".localizedFirstCapitalized, systemImage: "person.3")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    RoundedRectangle(cornerRadius: 10)
+                        .frame(height: 100)
+                        .shimmer(.default(for: colourScheme))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -398,44 +410,40 @@ struct ActivityDetailsContent: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-            } else {
-                Rectangle()
-                    .fill(Color.gray.opacity(0.1))
-                    .overlay(ProgressView())
-            }
-        }
-        .mask(RoundedRectangle(cornerRadius: 20))
-        .overlay(alignment: .topTrailing) {
-            if activitiesVM.snapshotImage != nil {
-                // Bouton ouvrir fullscreen
-                Image(systemName: "arrow.down.left.and.arrow.up.right")
-                    .font(.system(size: 18))
-                    .padding(10)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Circle())
-                    .shadow(color: .black.opacity(0.2), radius: 2, y: 2)
-                    .padding([.trailing, .top], 10)
-                    .onTapGesture {
-                        withAnimation(.snappy) {
-                            showInteractiveMapFullscreen = true
-                        }
+                    .mask(RoundedRectangle(cornerRadius: 20))
+                    .overlay(alignment: .topTrailing) {
+                        // Bouton ouvrir fullscreen
+                        Image(systemName: "arrow.down.left.and.arrow.up.right")
+                            .font(.system(size: 18))
+                            .padding(10)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Circle())
+                            .shadow(color: .black.opacity(0.2), radius: 2, y: 2)
+                            .padding([.trailing, .top], 10)
+                            .onTapGesture {
+                                withAnimation(.snappy) {
+                                    showInteractiveMapFullscreen = true
+                                }
+                            }
                     }
+                    .overlay(alignment: .topLeading) {
+                        Label(String(format: NSLocalizedString("distance_away_format", comment: ""), activitiesVM.distanceFromUser(for: activity)), systemImage: "mappin.and.ellipse")
+                            .font(.caption)
+                            .foregroundStyle(.white)
+                            .padding(8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(.defaultColourPrimary.opacity(0.9))
+                            )
+                            .padding([.leading, .top], 10)
+                    }
+                    .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 5)
+            } else {
+                RoundedRectangle(cornerRadius: 20)
+                    .frame(height: 150)
+                    .shimmer(.default(for: colourScheme))
             }
         }
-        .overlay(alignment: .topLeading) {
-            if activitiesVM.snapshotImage != nil {
-                Label(String(format: NSLocalizedString("distance_away_format", comment: ""), activitiesVM.distanceFromUser(for: activity)), systemImage: "mappin.and.ellipse")
-                    .font(.caption)
-                    .foregroundStyle(.white)
-                    .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(couleurDeFondDistance.opacity(0.9))
-                    )
-                    .padding([.leading, .top], 10)
-            }
-        }
-        .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 5)
     }
     
     @ViewBuilder

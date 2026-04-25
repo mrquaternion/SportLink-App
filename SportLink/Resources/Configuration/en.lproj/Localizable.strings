@@ -147,10 +147,10 @@
 "open_to_guest_invitations" = "open to guest invitations";
 "open_to_guests_invitations" = "Open to guests invitations";
 "opening_in_apple_maps" = "Opening in Apple Maps";
-"organizer" = "Organizer:";
+"organizer" = "organizer";
 "other_sports" = "other sports";
 "overlapping_detected" = "overlapping detected";
-"participants" = "Participants: ";
+"participants" = "participants";
 "password" = "password";
 "password_2" = "password *";
 "password_must_be_at" = "password must be at least 6 characters";
