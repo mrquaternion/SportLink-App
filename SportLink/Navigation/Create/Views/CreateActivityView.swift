@@ -325,6 +325,7 @@ struct CreateActivityView: View {
                             dismiss()
                             appVM.selectedTab = .bookings
                             appVM.selectedBookingsTab = .hosting
+                            vm.clearMapStateAndFielsOnExit()
                         }
                     }
                 }

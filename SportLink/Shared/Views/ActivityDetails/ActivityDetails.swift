@@ -29,6 +29,7 @@ struct ActivityDetails: View {
     
     @State private var organizerInfo: ParticipantInfo?
     @State private var participantsInfo: [ParticipantInfo] = []
+    @State private var isLoadingParticipantsInfo = true
     
     @Binding var activity: Activity
     var updateNotificationStatus: (() -> Void)? = nil
@@ -86,6 +87,7 @@ struct ActivityDetails: View {
                     showInteractiveMapFullscreen: $showInteractiveMapFullscreen,
                     organizerInfo: $organizerInfo,
                     participantsInfo: $participantsInfo,
+                    isLoadingParticipantsInfo: $isLoadingParticipantsInfo,
                     isPlaceholderHeader: isPlaceholderHeader,
                     firstHeaderAsset: firstHeaderAsset,
                     infrastructureAssets: infrastructureAssets,
@@ -102,8 +104,16 @@ struct ActivityDetails: View {
                 await activitiesVM.generatePreview(coordinates: coordinates)
             }
             .task(id: peopleTaskKey) {
-                organizerInfo = await activitiesVM.fetchUserInfo(for: activity.organizerID.value)
-                participantsInfo = await activitiesVM.participantImagesAndNames(participantIds: activity.players)
+                isLoadingParticipantsInfo = true
+                organizerInfo = nil
+                participantsInfo = []
+
+                async let fetchedOrganizer = activitiesVM.fetchUserInfo(for: activity.organizerID.value)
+                async let fetchedParticipants = activitiesVM.participantImagesAndNames(participantIds: activity.players)
+
+                organizerInfo = await fetchedOrganizer
+                participantsInfo = await fetchedParticipants
+                isLoadingParticipantsInfo = false
             }
             .confirmationDialog("settings_2".localizedFirstCapitalized, isPresented: $showSettingsDialog, titleVisibility: .visible) {
                 Button("edit_activity".localizedFirstCapitalized) { showEditView = true }

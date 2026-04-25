@@ -40,6 +40,7 @@ struct ActivityDetailsContent: View {
     @Binding var showInteractiveMapFullscreen: Bool
     @Binding var organizerInfo: ParticipantInfo?
     @Binding var participantsInfo: [ParticipantInfo]
+    @Binding var isLoadingParticipantsInfo: Bool
     let updateNotificationStatus: (() -> Void)?
     
     private var coordsInfrastructure: CLLocationCoordinate2D {
@@ -65,6 +66,7 @@ struct ActivityDetailsContent: View {
         showInteractiveMapFullscreen: Binding<Bool>,
         organizerInfo: Binding<ParticipantInfo?>,
         participantsInfo: Binding<[ParticipantInfo]>,
+        isLoadingParticipantsInfo: Binding<Bool>,
         updateNotificationStatus: (() -> Void)?
     ) {
         self.activity = activity
@@ -72,6 +74,7 @@ struct ActivityDetailsContent: View {
         _showInteractiveMapFullscreen = showInteractiveMapFullscreen
         _organizerInfo = organizerInfo
         _participantsInfo = participantsInfo
+        _isLoadingParticipantsInfo = isLoadingParticipantsInfo
         self.updateNotificationStatus = updateNotificationStatus
         
         _chatLogVM = StateObject(wrappedValue: ChatLogVM(activityID: activity.id ?? ""))
@@ -313,7 +316,7 @@ struct ActivityDetailsContent: View {
                 .font(.headline)
                 .foregroundColor(.primary)
             
-            HStack(spacing: 16) {
+            HStack(spacing: 12) {
                 if let image = organizerInfo?.image {
                     ProfilePictureDisplay(image: image, size: 42, overlayContent: {
                         Text(organizerInitials.isEmpty ? "?" : organizerInitials)
@@ -346,7 +349,11 @@ struct ActivityDetailsContent: View {
                 .foregroundColor(.primary)
             
             Group {
-                if !participantsInfo.isEmpty {
+                if isLoadingParticipantsInfo {
+                    RoundedRectangle(cornerRadius: 10)
+                        .frame(height: 100)
+                        .shimmer(.default(for: colourScheme))
+                } else if !participantsInfo.isEmpty {
                     VStack {
                         HFlow(horizontalAlignment: .leading, verticalAlignment: .top) {
                             ForEach(participantsInfo) { participant in
@@ -393,9 +400,16 @@ struct ActivityDetailsContent: View {
                             .stroke(.gray, lineWidth: 1)
                     )
                 } else {
-                    RoundedRectangle(cornerRadius: 10)
-                        .frame(height: 100)
-                        .shimmer(.default(for: colourScheme))
+                    Text("no_participants_yet".localizedFirstCapitalized)
+                        .font(.subheadline.weight(.light))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(.gray, lineWidth: 1)
+                        )
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -566,6 +580,7 @@ struct ActivityDetailsContent_Previews: PreviewProvider {
             showInteractiveMapFullscreen: .constant(false),
             organizerInfo: .constant(ParticipantInfo.mockSamples[0]),
             participantsInfo: .constant([ParticipantInfo.mockSamples[1]]),
+            isLoadingParticipantsInfo: .constant(false),
             updateNotificationStatus: nil
         )
         .withPreviewDependencies([.activityService, .activityDetailsVM])

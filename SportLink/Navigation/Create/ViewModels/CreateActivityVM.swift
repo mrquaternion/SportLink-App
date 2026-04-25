@@ -118,8 +118,9 @@ class CreateActivityVM: ObservableObject {
     func clearMapStateAndFielsOnExit() {
         mapState.resetForFreshInitialMapLoad()
         title = ""
-        description = ""
+        selectedSport = .soccer
         participantsCount = 0
+        description = ""
     }
 
     func resetMapForSelectedSportChange() {
