@@ -15,25 +15,22 @@ struct MapPreviewButton: View {
     @Binding var montrerCarte: Bool
     @Binding var sportChoisis: Set<String>
     @Binding var infraChoisie: SupabaseInfrastructure?
-    @Binding var erreur: String?
     
     init(
         vm: CreateActivityVM,
         montrerCarte: Binding<Bool>,
         sportChoisis: Binding<Set<String>>,
         infraChoisie: Binding<SupabaseInfrastructure?>,
-        erreur: Binding<String?>
     ) {
         self.vm = vm
-        self._montrerCarte = montrerCarte
-        self._sportChoisis = sportChoisis
-        self._infraChoisie = infraChoisie
-        self._erreur = erreur
+        _montrerCarte = montrerCarte
+        _sportChoisis = sportChoisis
+        _infraChoisie = infraChoisie
     }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            MapPreview(vm: vm, error: $erreur)
+            MapPreview(vm: vm)
            
             if infraChoisie != nil && !vm.isGeneratedPreview {
                 Text(String(format: NSLocalizedString("distance_away_format", comment: ""), vm.distanceFromUser(for: infraChoisie)))
@@ -55,6 +52,5 @@ struct MapPreviewButton: View {
         montrerCarte: .constant(false),
         sportChoisis: .constant(["All"]),
         infraChoisie: .constant(nil),
-        erreur: .constant("")
     )
 }

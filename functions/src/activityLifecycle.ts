@@ -76,6 +76,37 @@ export const removeActivityInvitations = onSchedule(
   }
 );
 
+export const removeActivityParticipantRemovalNotifications = onSchedule(
+  {
+    schedule: "every 2 minutes",
+    timeZone: "America/Toronto",
+  },
+  async () => {
+    const now = Timestamp.now();
+
+    const snapshot = await db
+      .collection("activities")
+      .where("date.start", "<=", now)
+      .get();
+
+    const batch = db.batch();
+
+    for (const doc of snapshot.docs) {
+      const invitationsSnapshot = await db
+        .collection("notifications")
+        .where("activityId", "==", doc.id)
+        .where("type", "==", NotificationType.ACTIVITY_PARTICIPANT_REMOVAL)
+        .get();
+
+      invitationsSnapshot.docs.forEach((invitationDoc) => {
+        batch.delete(invitationDoc.ref);
+      });
+    }
+
+    await batch.commit();
+  }
+);
+
 export const detectConfirmedNotificationsForOrganizer = onSchedule(
   {
     schedule: "every 2 minutes",
