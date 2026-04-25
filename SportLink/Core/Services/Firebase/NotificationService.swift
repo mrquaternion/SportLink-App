@@ -8,6 +8,7 @@
 import FirebaseAuth
 import FirebaseFirestore
 import Combine
+import UIKit
 
 @MainActor
 class NotificationService: ObservableObject {
@@ -53,26 +54,41 @@ class NotificationService: ObservableObject {
                 
                 Task { @MainActor in
                     self.notificationItems = await self.buildNotificationItems(from: notifications)
+                    self.syncAppIconBadgeCount()
                     print(notifications)
                 }
             }
     }
     
     private func buildNotificationItems(from notifications: [AppNotification]) async -> [(AppNotification, Activity?)] {
-        await withTaskGroup(of: (AppNotification, Activity?).self) { group in
+        await withTaskGroup(of: (AppNotification, Activity?)?.self) { group in
             for notif in notifications {
                 group.addTask {
                     var activity: Activity? = nil
                     if let activityId = notif.activityId {
                         activity = try? await self.activityRepository.fetchActivityByID(for: activityId)
                     }
+                    
+                    // Hide stale notification rows for ended activities, except
+                    // organizer confirmation notifications that are meant to
+                    // appear after an activity has ended.
+                    if
+                        notif.type != .activityFinishedConfirmOrganizer,
+                        let activity,
+                        activity.date.end <= Date()
+                    {
+                        return nil
+                    }
+                    
                     return (notif, activity)
                 }
             }
             
             var results: [(AppNotification, Activity?)] = []
             for await item in group {
-                results.append(item)
+                if let item {
+                    results.append(item)
+                }
             }
             return results
         }
@@ -82,6 +98,15 @@ class NotificationService: ObservableObject {
         listener?.remove()
         listener = nil
         notificationItems = []
+        syncAppIconBadgeCount()
+    }
+
+    func syncAppIconBadgeCount() {
+        let unreadCount = notificationItems
+            .filter { $0.0.status == .unread }
+            .count
+
+        UIApplication.shared.applicationIconBadgeNumber = unreadCount
     }
 }
 

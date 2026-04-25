@@ -14,6 +14,7 @@
 		625AF7042F755B6E000704DE /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 625AF7032F755B6E000704DE /* Supabase */; };
 		625EF44C2F13DAEE0035E5F2 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 625EF44B2F13DAEE0035E5F2 /* GoogleSignIn */; };
 		625EF44E2F13DAEE0035E5F2 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 625EF44D2F13DAEE0035E5F2 /* GoogleSignInSwift */; };
+		626E653F2F9BC90300944714 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 626E653E2F9BC90300944714 /* FirebaseMessaging */; };
 		626E72842F2F028600CA3B03 /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 626E72832F2F028600CA3B03 /* Algorithms */; };
 		628E053E2DED1EF700FBED91 /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 628E053D2DED1EF700FBED91 /* FirebaseAnalyticsWithoutAdIdSupport */; };
 		628E05402DED1EF700FBED91 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 628E053F2DED1EF700FBED91 /* FirebaseAuth */; };
@@ -87,6 +88,7 @@
 				628E05422DED1EF700FBED91 /* FirebaseFirestore in Frameworks */,
 				620C48452F7609F000DB126D /* ActivityIndicatorView in Frameworks */,
 				62AC84672F66388500C02539 /* MapboxMaps in Frameworks */,
+				626E653F2F9BC90300944714 /* FirebaseMessaging in Frameworks */,
 				620DDC732F27FBF80043A186 /* Flow in Frameworks */,
 				625AF7042F755B6E000704DE /* Supabase in Frameworks */,
 			);
@@ -171,6 +173,7 @@
 				625AF7012F755B6E000704DE /* PostgREST */,
 				625AF7032F755B6E000704DE /* Supabase */,
 				620C48442F7609F000DB126D /* ActivityIndicatorView */,
+				626E653E2F9BC90300944714 /* FirebaseMessaging */,
 			);
 			productName = SportLink;
 			productReference = 628E05102DED1B7600FBED91 /* SportLink.app */;
@@ -757,6 +760,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 625EF44A2F13DAEE0035E5F2 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
 			productName = GoogleSignInSwift;
+		};
+		626E653E2F9BC90300944714 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 628E053C2DED1EF700FBED91 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 		626E72832F2F028600CA3B03 /* Algorithms */ = {
 			isa = XCSwiftPackageProductDependency;

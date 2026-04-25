@@ -237,6 +237,7 @@ struct NotificationsView: View {
         }
         
         notificationItems[index].0.status = newStatus
+        notificationsService.syncAppIconBadgeCount()
         
         // preview safety
         if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
@@ -248,6 +249,7 @@ struct NotificationsView: View {
                 try await NotificationRepository.shared.markNotificationStatus(for: notif, newStatus: newStatus, winners: winners)
             } catch {
                 notificationItems[index].0.status = revertStatus
+                notificationsService.syncAppIconBadgeCount()
                 print("Failed to update notification as \(revertStatus.rawValue): \(error)")
             }
         }

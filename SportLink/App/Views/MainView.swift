@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import UserNotifications
 
 enum RootTab: Int {
     case home, discover, create, bookings, profile
@@ -7,7 +8,6 @@ enum RootTab: Int {
 
 struct MainView: View {
     @EnvironmentObject var activityService: ActivityService
-    @EnvironmentObject var notificationService: NotificationService
     
     @StateObject private var appVM = AppVM()
     @StateObject private var session: UserSession
@@ -17,10 +17,9 @@ struct MainView: View {
     @StateObject var supabaseMapVM: SupabaseMapVM
     @StateObject var createActivityVM: CreateActivityVM
     
-    
     let onLogout: () -> Void
     
-    init( activityService: ActivityService, onLogout: @escaping () -> Void) {
+    init(activityService: ActivityService, onLogout: @escaping () -> Void) {
         let session = UserSession()
         self._session = StateObject(wrappedValue: session)
         self._activitiesVM = StateObject(wrappedValue: ActivityDetailsVM(
@@ -51,13 +50,26 @@ struct MainView: View {
                     .environmentObject(createActivityVM)
             }
         }
-        .task { session.start() }
         .onChange(of: appVM.selectedTab) { oldValue, newValue in
             if newValue == .create {
                 appVM.isCreatePresented = true
                 if oldValue != .create {
                     appVM.selectedTab = oldValue
                 }
+            }
+        }
+        .task { session.start() }
+        .task {
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            
+            if settings.authorizationStatus == .notDetermined {
+                let granted = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+                if granted == true {
+                    UIApplication.shared.registerForRemoteNotifications()
+                }
+            } else if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
+                UIApplication.shared.registerForRemoteNotifications()
             }
         }
     }
@@ -109,5 +121,4 @@ struct MainView: View {
         onLogout: { print("Non déconnecté") }
     )
     .withPreviewDependencies([.activityService])
-    .environmentObject(NotificationService())
 }

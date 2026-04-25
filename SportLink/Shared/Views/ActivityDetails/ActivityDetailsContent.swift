@@ -54,6 +54,8 @@ struct ActivityDetailsContent: View {
     }
     
     private var estNonRejoignable: Bool {
+        activity.finishedStatus != .ongoing ||
+        activity.date.end <= Date() ||
         activity.status == .full ||
         activity.numberOfPlayers - activity.players.count <= 0
     }
@@ -463,7 +465,7 @@ struct ActivityDetailsContent: View {
     
     @ViewBuilder
     private var boutonRejoindre: some View {
-        if !hideJoinButton {
+        if !hideJoinButton && activity.finishedStatus == .ongoing && activity.date.end > Date() {
             Button {
                 guard !estNonRejoignable else { return }
                 Task {

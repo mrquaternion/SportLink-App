@@ -6,17 +6,53 @@
 //
 
 import SwiftUI
-import FirebaseCore
+import Firebase
+import FirebaseAuth
+import FirebaseMessaging
+import UserNotifications
 
-
-class AppDelegate: NSObject, UIApplicationDelegate {
-  func application(
-    _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
-  ) -> Bool {
-      FirebaseApp.configure()
-
-      return true
+class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+        FirebaseApp.configure()
+        
+        Messaging.messaging().delegate = self
+        UNUserNotificationCenter.current().delegate = self
+        
+        return true
+    }
+    
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Messaging.messaging().apnsToken = deviceToken
+        print("APNs token registered")
+    }
+    
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        print("Failed to register for remote notifications: \(error.localizedDescription)")
+    }
+    
+    func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+        guard let fcmToken else {
+            print("Received empty FCM token")
+            return
+        }
+        print("FCM registration token refreshed: \(fcmToken)")
+        
+        guard let userId = Auth.auth().currentUser?.uid else {
+            print("Impossible to get authenticated user ID for back-end FCMToken association")
+            return
+        }
+        
+        Firestore.firestore().collection("users").document(userId).setData([
+            "fcmToken": fcmToken
+        ], merge: true)
+    }
+    
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions
+    ) -> Void) {
+        completionHandler([.banner, .sound, .badge])
     }
 }
 
