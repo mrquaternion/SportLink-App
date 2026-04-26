@@ -10,7 +10,7 @@ import SwiftUI
 struct HostedActivitiesView: View {
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
     @EnvironmentObject var hostingActivitiesVM: HostingActivitiesVM
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     @State private var selectedActivity: Activity? = nil
 
     var body: some View {
@@ -63,5 +63,5 @@ struct HostedActivitiesView: View {
     HostedActivitiesView()
         .withPreviewDependencies([.activityDetailsVM])
         .environmentObject(HostingActivitiesVM(serviceActivites: ActivityService()))
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
 }

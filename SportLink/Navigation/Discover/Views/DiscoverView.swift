@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct DiscoverView: View {
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     let customNavBarBottomMargin: CGFloat = 36
     let discoverModeSwitchHeight: CGFloat = 45
@@ -40,7 +40,7 @@ struct DiscoverView: View {
 #Preview {
     DiscoverView()
         .withPreviewDependencies([.activityDetailsVM])
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
         .environmentObject(DiscoverListVM(serviceActivites: PreviewDependencies.activityService))
         .environmentObject(SupabaseMapVM(activityService: PreviewDependencies.activityService))
 }

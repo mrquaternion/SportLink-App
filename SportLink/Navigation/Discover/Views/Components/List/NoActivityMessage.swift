@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct NoActivityMessage: View {
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     var symbol: String
     let text: String
@@ -50,5 +50,5 @@ struct NoActivityMessage: View {
         subText: "browse activities and save the ones you like",
         tabToGo: .discover
     )
-    .environmentObject(AppVM())
+    .environmentObject(AppData())
 }

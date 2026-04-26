@@ -9,7 +9,7 @@ import SwiftUI
 
 struct SuggestedActivities: View {
     @EnvironmentObject var session: UserSession
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
     @State private var showPopover = false
     
@@ -89,7 +89,7 @@ struct SuggestedActivities: View {
 
 struct ActivityRow: View {
     @EnvironmentObject var session: UserSession // pour récupérer le binding
-    @EnvironmentObject var appVM: AppVM // (si besoin dans Details)
+    @EnvironmentObject var appVM: AppData // (si besoin dans Details)
     @EnvironmentObject var activitesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
     
@@ -251,5 +251,5 @@ struct ActivityRow: View {
     SuggestedActivities()
         .withPreviewDependencies([.activityService, .userSession, .activityDetailsVM])
         .environmentObject(NotificationService())
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
 }

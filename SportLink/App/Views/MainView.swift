@@ -8,8 +8,8 @@ enum RootTab: Int {
 
 struct MainView: View {
     @EnvironmentObject var activityService: ActivityService
-    
-    @StateObject private var appVM = AppVM()
+    @EnvironmentObject var appData: AppData
+
     @StateObject private var session: UserSession
     @StateObject private var activitiesVM: ActivityDetailsVM
     
@@ -43,18 +43,18 @@ struct MainView: View {
                 }
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
-            .fullScreenCover(isPresented: $appVM.isCreatePresented) {
+            .fullScreenCover(isPresented: $appData.isCreatePresented) {
                 CreateActivityView()
-                    .environmentObject(appVM)
+                    .environmentObject(appData)
                     .environmentObject(session)
                     .environmentObject(createActivityVM)
             }
         }
-        .onChange(of: appVM.selectedTab) { oldValue, newValue in
+        .onChange(of: appData.selectedTab) { oldValue, newValue in
             if newValue == .create {
-                appVM.isCreatePresented = true
+                appData.isCreatePresented = true
                 if oldValue != .create {
-                    appVM.selectedTab = oldValue
+                    appData.selectedTab = oldValue
                 }
             }
         }
@@ -78,19 +78,19 @@ struct MainView: View {
     private var mainContent: some View {
         VStack(spacing: 0) {
             Group {
-                switch appVM.selectedTab {
+                switch appData.selectedTab {
                 case .home:
                     HomeView()
                         .environmentObject(activityService)
                         .environmentObject(activitiesVM)
-                        .environmentObject(appVM)
+                        .environmentObject(appData)
                         .environmentObject(session)
                 case .discover:
                     DiscoverView()
                         .environmentObject(discoverListVM)
-                        // .environmentObject(discoverMapVM)
                         .environmentObject(activitiesVM)
-                        .environmentObject(appVM)
+                        .environmentObject(appData)
+                        .environmentObject(session)
                         .environmentObject(createActivityVM)
                         .environmentObject(supabaseMapVM)
                 case .create:
@@ -98,7 +98,7 @@ struct MainView: View {
                 case .bookings:
                     BookingsView(activityService: activityService, session: session)
                         .environmentObject(activitiesVM)
-                        .environmentObject(appVM)
+                        .environmentObject(appData)
                 case .profile:
                     ProfileView(onLogout: onLogout)
                         .environmentObject(session)
@@ -106,8 +106,8 @@ struct MainView: View {
             }
       
             CustomTabBar(
-                selectedTab: $appVM.selectedTab,
-                isCreatePresented: $appVM.isCreatePresented
+                selectedTab: $appData.selectedTab,
+                isCreatePresented: $appData.isCreatePresented
             )
         }
     }
@@ -121,4 +121,5 @@ struct MainView: View {
         onLogout: { print("Non déconnecté") }
     )
     .withPreviewDependencies([.activityService])
+    .environmentObject(AppData())
 }

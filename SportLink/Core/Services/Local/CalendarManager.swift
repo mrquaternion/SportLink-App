@@ -44,6 +44,7 @@ final class CalendarManager {
         event.endDate = endDate
         event.timeZone = TimeZone(identifier: "America/Montreal")
         event.location = location
+        event.url = URL(string: "sportlink://events/\(aid)")
         event.notes = "Open SportLink to view details / chat."
         event.addAlarm(EKAlarm(relativeOffset: -60 * 60))
         

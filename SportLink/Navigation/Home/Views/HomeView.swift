@@ -91,13 +91,13 @@ struct HomeView_Previews: PreviewProvider {
             HomeView()
                 .withPreviewDependencies()
                 .environmentObject(NotificationService())
-                .environmentObject(AppVM())
+                .environmentObject(AppData())
                 .previewDisplayName("Recommended activities filled")
             
             HomeView()
                 .withPreviewDependencies([.userSession, .activityService, .activityDetailsVM])
                 .environmentObject(NotificationService())
-                .environmentObject(AppVM())
+                .environmentObject(AppData())
                 .previewDisplayName("Recommended activities blank")
         }
     }

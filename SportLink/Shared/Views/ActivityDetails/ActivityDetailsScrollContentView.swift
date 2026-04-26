@@ -131,5 +131,5 @@ struct ActivityDetailsScrollContentView: View {
         updateNotificationStatus: nil
     )
     .withPreviewDependencies([.activityService, .activityDetailsVM])
-    .environmentObject(AppVM())
+    .environmentObject(AppData())
 }

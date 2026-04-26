@@ -10,7 +10,7 @@ import SwiftUI
 
 struct BookmarkedActivitiesView: View {
     @EnvironmentObject var bookmarkedActivitiesVM: BookmarkedActivitiesVM
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     var body: some View {
         ScrollView { activitiesSection }
@@ -61,7 +61,7 @@ struct BookmarkedActivitiesView: View {
 #Preview {
     BookmarkedActivitiesView()
         .withPreviewDependencies([.activityDetailsVM])
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
         .environmentObject(
             BookmarkedActivitiesVM(
                 activityService: PreviewDependencies.activityService,

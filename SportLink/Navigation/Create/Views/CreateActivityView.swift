@@ -28,7 +28,7 @@ private struct MapSelectionSnapshot {
 struct CreateActivityView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) var scenePhase
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     @EnvironmentObject var userSession: UserSession
     @EnvironmentObject var vm: CreateActivityVM
     
@@ -510,6 +510,6 @@ struct CreateActivityView: View {
 #Preview {
     CreateActivityView()
         .withPreviewDependencies([.userSession])
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
         .environmentObject(CreateActivityVM(activityService: PreviewDependencies.activityService))
 }

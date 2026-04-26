@@ -16,7 +16,7 @@ struct ActivityCardRow: View {
     // MARK: Variables et propriétés calculées
     @EnvironmentObject var vm: DiscoverListVM
     @EnvironmentObject var activitesVM: ActivityDetailsVM
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
  
     @StateObject private var serviceActivites = ActivityService()
     @State private var isFavorites = false
@@ -254,7 +254,7 @@ struct ActivityCardRow_Previews: PreviewProvider {
         ActivityCardRow(activite: Activity.mockSamples[0])
             .withPreviewDependencies([.activityDetailsVM])
             .environment(\.activitySource, .hosting)
-            .environmentObject(AppVM())
+            .environmentObject(AppData())
             .environmentObject(DiscoverListVM(serviceActivites: PreviewDependencies.activityService))
     }
 }

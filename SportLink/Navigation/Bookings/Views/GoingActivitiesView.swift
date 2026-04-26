@@ -10,7 +10,7 @@ import SwiftUI
 struct GoingActivitiesView: View {
 
     @EnvironmentObject var goingActivitiesVM: GoingActivitiesVM
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     var body: some View {
         ScrollView { activitiesSection }
@@ -65,5 +65,5 @@ struct GoingActivitiesView: View {
     GoingActivitiesView()
         .withPreviewDependencies([.activityDetailsVM])
         .environmentObject(GoingActivitiesVM(serviceActivites: activityService))
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
 }

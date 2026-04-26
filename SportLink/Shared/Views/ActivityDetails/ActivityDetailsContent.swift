@@ -20,7 +20,7 @@ struct ActivityDetailsContent: View {
     // MARK: Variables et propriétés calculées
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     @State private var showAddToCalendarDialog = false
     @State private var showRouteConfirmation = false
@@ -584,7 +584,7 @@ struct ActivityDetailsContent_Previews: PreviewProvider {
             updateNotificationStatus: nil
         )
         .withPreviewDependencies([.activityService, .activityDetailsVM])
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
     }
 }
 

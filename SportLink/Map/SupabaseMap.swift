@@ -15,7 +15,7 @@ struct SupabaseMap: View {
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
     @EnvironmentObject var createActivityVM: CreateActivityVM
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     @EnvironmentObject var viewModel: SupabaseMapVM
     
     let bottomMargin: CGFloat
@@ -115,7 +115,7 @@ private struct SupabaseMapCanvas: View {
     let activitiesVM: ActivityDetailsVM
     let activityService: ActivityService
     let createActivityVM: CreateActivityVM
-    let appVM: AppVM
+    let appVM: AppData
     @ObservedObject var viewModel: SupabaseMapVM
 
     let bottomMargin: CGFloat

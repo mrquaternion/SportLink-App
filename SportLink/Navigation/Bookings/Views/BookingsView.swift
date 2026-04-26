@@ -29,7 +29,7 @@ struct BookingsView: View {
     
     @EnvironmentObject var activitesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     @Namespace var line
     
@@ -182,5 +182,5 @@ struct BookingsView: View {
         session: PreviewDependencies.userSession
     )
     .withPreviewDependencies([.activityDetailsVM])
-    .environmentObject(AppVM())
+    .environmentObject(AppData())
 }

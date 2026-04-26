@@ -60,14 +60,28 @@ class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNUserNot
 struct SportLinkApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     
+    @StateObject private var appData = AppData()
     @StateObject private var activityService = ActivityService()
     @StateObject private var notificationService = NotificationService()
     
     var body: some Scene {
         WindowGroup {
             LaunchView()
+                .environmentObject(appData)
                 .environmentObject(activityService)
                 .environmentObject(notificationService)
+                .onOpenURL { url in
+                    let string = url.absoluteString
+                    
+                    if string.contains("events/") {
+                        let requestedActivityId = string.replacingOccurrences(of: "sportlink://events/", with: "")
+                        
+                        // always open in the default route
+                        appData.selectedTab = .discover
+                        appData.selectedDiscoverMode = .list
+                        appData.pendingActivivtyDeepLinkID = requestedActivityId
+                    }
+                }
         }
     }
 }
