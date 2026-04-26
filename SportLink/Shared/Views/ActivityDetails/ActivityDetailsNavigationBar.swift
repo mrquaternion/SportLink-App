@@ -37,11 +37,6 @@ struct ActivityDetailsNavigationBar: View {
                 backButton
                     .frame(maxWidth: .infinity, alignment: .leading)
                 
-                Text(activity.sport.capitalized)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-                    .opacity(headerOpacity)
-                
                 HStack{
                     addAPhotoButton
                     
@@ -51,6 +46,14 @@ struct ActivityDetailsNavigationBar: View {
                         settingsButton
                     }
                 }
+                .padding(.horizontal, 8)
+                .background(
+                    Capsule()
+                        .fill(.regularMaterial)
+                        .shadow(color: Color.black.opacity(0.15), radius: 4)
+                        .opacity(1 - headerOpacity)
+                )
+                .contentShape(Capsule())
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(.horizontal)
@@ -124,13 +127,13 @@ struct ActivityDetailsNavigationBar: View {
             activitiesVM.snapshotImage = nil // Remettre l'image à nil pour éviter de la voir au chargement de la prochaine activité
         } label: {
             Image(systemName: "chevron.left")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 18, weight: .regular))
                 .foregroundColor(.primary)
         }
         .frame(width: 36, height: 36)
         .background(
             Circle()
-                .fill(.ultraThinMaterial)
+                .fill(.regularMaterial)
                 .shadow(color: Color.black.opacity(0.15), radius: 4)
                 .opacity(1 - headerOpacity)
         )
@@ -146,14 +149,7 @@ struct ActivityDetailsNavigationBar: View {
                 .renderingMode(.template)
                 .foregroundColor(.primary)
         }
-        .frame(width: 36, height: 36)
-        .background(
-            Circle()
-                .fill(.ultraThinMaterial)
-                .shadow(color: Color.black.opacity(0.15), radius: 4)
-                .opacity(1 - headerOpacity)
-        )
-        .contentShape(Circle())
+        .frame(width: 36)
     }
     
     @ViewBuilder
@@ -162,17 +158,11 @@ struct ActivityDetailsNavigationBar: View {
            let url = URL(string: "\(urlPrefixString)/?id=\(aid)") {
             ShareLink(item: url, preview: SharePreview("Invite friends to this activity!", image: Image("app-icon"))) {
                 Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 18, weight: .regular))
                     .tint(.primary)
             }
             .frame(width: 36, height: 36)
-            .background(
-                Circle()
-                    .fill(.ultraThinMaterial)
-                    .shadow(color: Color.black.opacity(0.15), radius: 4)
-                    .opacity(1 - headerOpacity)
-            )
-            .contentShape(Circle())
+            .padding(.bottom, 3)
         }
     }
     
@@ -182,17 +172,10 @@ struct ActivityDetailsNavigationBar: View {
             afterTapOptions()
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 18, weight: .regular))
                 .foregroundColor(.primary)
         }
         .frame(width: 36, height: 36)
-        .background(
-            Circle()
-                .fill(.ultraThinMaterial)
-                .shadow(color: Color.black.opacity(0.15), radius: 4)
-                .opacity(1 - headerOpacity)
-        )
-        .contentShape(Circle())
     }
 }
 

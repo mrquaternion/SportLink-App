@@ -71,17 +71,15 @@ struct SportLinkApp: App {
                 .environmentObject(activityService)
                 .environmentObject(notificationService)
                 .onOpenURL { url in
-                    guard let requestedActivityId = extractActivityID(from: url) else { return }
-                    
-                    // Always open in the default route.
-                    appData.selectedTab = .discover
-                    appData.selectedDiscoverMode = .list
-                    appData.pendingActivivtyDeepLinkID = requestedActivityId
+                    guard let requestedActivityId = DeepLinksHelper.extractActivityID(from: url) else { return }
+                    appData.openActivityFromDeepLink(requestedActivityId)
                 }
         }
     }
-    
-    private func extractActivityID(from url: URL) -> String? {
+}
+
+final class DeepLinksHelper {
+    static func extractActivityID(from url: URL) -> String? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let scheme = components.scheme?.lowercased() else {
             return nil
@@ -112,7 +110,7 @@ struct SportLinkApp: App {
         return nil
     }
     
-    private func cleanActivityID(_ rawValue: String?) -> String? {
+    private static func cleanActivityID(_ rawValue: String?) -> String? {
         guard let rawValue else { return nil }
         
         let decoded = rawValue.removingPercentEncoding ?? rawValue

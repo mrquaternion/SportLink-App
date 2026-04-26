@@ -86,12 +86,12 @@ struct ActivityDetailsContent: View {
             // VStack permet de masquer le rectangle transparant qui apparaît entre le top du sheet et le bas
             VStack {
                 // Entête
-                enTeteFeuilleModale
+                modalSheetHeader
                 VStack(spacing: 20) {
-                    calendrierEtDescriptionEtUtilisateurs
-                    carteInteractive
-                    boutonOuvrirRouteDansMaps
-                    boutonRejoindre
+                    calendarAndDescriptionAndUsersSection
+                    interactiveMapSection
+                    buttonOpenInMaps
+                    buttonJoin
                     leaveButton
                 }
                 .padding(.vertical)
@@ -151,16 +151,26 @@ struct ActivityDetailsContent: View {
     }
     
     @ViewBuilder
-    private var enTeteFeuilleModale: some View {
+    private var modalSheetHeader: some View {
         HStack {
             VStack(alignment: .leading) {
                 // Titre de l'activité
                 Text(activity.title)
                     .font(.system(size: 24).weight(.semibold))
-                // Parc de l'activité
-                Text(activity.location.parkName)
+                // Sport et parc de l'activité
+                HStack(spacing: 6) {
+                    HStack(spacing: 4) {
+                        Image(systemName: Sport.fromJSONName(activity.sport).icon)
+                        Text(activity.sport.capitalized)
+                    }
                     .font(.callout.weight(.light))
-                    .foregroundStyle(.secondary)
+                    Text("@")
+                        .font(.callout)
+                    Text(activity.location.parkName)
+                        .font(.callout.weight(.light))
+                }
+                .foregroundStyle(.secondary)
+                
             }
             Spacer()
             // MARK: Bouton favoris
@@ -194,7 +204,7 @@ struct ActivityDetailsContent: View {
     }
     
     @ViewBuilder
-    private var calendrierEtDescriptionEtUtilisateurs: some View {
+    private var calendarAndDescriptionAndUsersSection: some View {
         Divider()
         // Date
         HStack(alignment: .center) {
@@ -223,7 +233,7 @@ struct ActivityDetailsContent: View {
                 } else {
                     Task { @MainActor in
                         await CalendarManager().addToCalendar(
-                            for: aid,
+                            for: aid, 
                             title: activity.title,
                             startDate: activity.date.start,
                             endDate: activity.date.end,
@@ -242,6 +252,7 @@ struct ActivityDetailsContent: View {
             NavigationLink {
                 CustomChatView(activity: activity, organizerInfo: organizerInfo, participants: $participantsInfo)
                     .environmentObject(chatLogVM)
+                    .environmentObject(appVM)
             } label: {
                 HStack(alignment: .center) {
                     Image(systemName: "bubble.left.and.bubble.right")
@@ -417,7 +428,7 @@ struct ActivityDetailsContent: View {
     }
     
     @ViewBuilder
-    private var carteInteractive: some View {
+    private var interactiveMapSection: some View {
         // Aperçu
         VStack {
             if let image = activitiesVM.snapshotImage {
@@ -461,7 +472,7 @@ struct ActivityDetailsContent: View {
     }
     
     @ViewBuilder
-    private var boutonOuvrirRouteDansMaps: some View {
+    private var buttonOpenInMaps: some View {
         ZStack {
             OpenInMapsButton(
                 showConfirmation: $showRouteConfirmation,
@@ -486,7 +497,7 @@ struct ActivityDetailsContent: View {
     }
     
     @ViewBuilder
-    private var boutonRejoindre: some View {
+    private var buttonJoin: some View {
         if !hideJoinButton && activity.finishedStatus == .ongoing && activity.date.end > Date() {
             Button {
                 guard !estNonRejoignable else { return }

@@ -356,4 +356,5 @@
 "unable_to_remove_player_from_activity" = "impossible de retirer ce joueur pour le moment";
 "no" = "non";
 "yes" = "oui";
-
+"share" = "partager";
+"copy" = "copier";
