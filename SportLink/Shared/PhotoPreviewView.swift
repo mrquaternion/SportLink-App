@@ -37,8 +37,22 @@ struct PhotoPreviewView: View {
             
             VStack {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(NSLocalizedString("photo_preview_submit_title", comment: ""))
-                        .font(.title3.weight(.semibold))
+                    HStack {
+                        Text(NSLocalizedString("photo_preview_submit_title", comment: ""))
+                            .font(.title3.weight(.semibold))
+                        
+                        Text("Beta")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background {
+                                Capsule()
+                                    .foregroundStyle(.defaultColourPrimary)
+                            }
+                        
+                    }
                     
                     Text(NSLocalizedString("photo_preview_submit_description", comment: ""))
                         .font(.subheadline)

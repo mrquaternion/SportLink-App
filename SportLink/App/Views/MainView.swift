@@ -33,7 +33,7 @@ struct MainView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $appData.navigationPath) {
             Group {
                 if session.isReady {
                     mainContent
@@ -48,6 +48,9 @@ struct MainView: View {
                     .environmentObject(appData)
                     .environmentObject(session)
                     .environmentObject(createActivityVM)
+            }
+            .navigationDestination(for: AppRoute.self) { route in
+                appRouteDestination(route)
             }
         }
         .onChange(of: appData.selectedTab) { oldValue, newValue in
@@ -111,7 +114,84 @@ struct MainView: View {
             )
         }
     }
+    
+    @ViewBuilder
+    private func appRouteDestination(_ route: AppRoute) -> some View {
+        switch route {
+        case .activityDetails(let activityID):
+            ActivityDetailsRouteHost(
+                activityID: activityID,
+                activitiesVM: activitiesVM,
+                activityService: activityService
+            )
+            .environmentObject(appData)
+        }
+    }
 
+}
+
+private struct ActivityDetailsRouteHost: View {
+    let activityID: String
+    @ObservedObject var activitiesVM: ActivityDetailsVM
+    @ObservedObject var activityService: ActivityService
+    
+    @State private var activity: Activity?
+    @State private var loadError: String?
+    
+    var body: some View {
+        Group {
+            if let activity {
+                ActivityDetails(activity: binding(for: activity))
+                    .environmentObject(activitiesVM)
+                    .environmentObject(activityService)
+                    .hideEditableButton(!isOrganizer(activity))
+                    .hideJoinButton(!isAbleToJoin(activity))
+            } else if let loadError {
+                Text(loadError)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.customBackgroundSecond)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.customBackgroundSecond)
+            }
+        }
+        .task(id: activityID) {
+            await loadActivity()
+        }
+    }
+    
+    private func binding(for fallback: Activity) -> Binding<Activity> {
+        Binding(
+            get: { activity ?? fallback },
+            set: { activity = $0 }
+        )
+    }
+    
+    private func loadActivity() async {
+        do {
+            let fetched = try await FirestoreActivityRepository.shared.fetchActivityByID(for: activityID)
+            activity = fetched
+            loadError = nil
+        } catch {
+            activity = nil
+            loadError = "unable_to_load_activity".localizedFirstCapitalized
+            print("Failed to load activity from route (\(activityID)): \(error)")
+        }
+    }
+    
+    private func isAbleToJoin(_ activity: Activity) -> Bool {
+        guard let uid = try? AuthenticationManager.shared.getAuthenticatedUserResult().uid else { return false }
+        let userID = uid.toUserID
+        return userID != activity.organizerID && !activity.players.contains(userID)
+    }
+    
+    private func isOrganizer(_ activity: Activity) -> Bool {
+        guard let uid = try? AuthenticationManager.shared.getAuthenticatedUserResult().uid else { return false }
+        return uid.toUserID == activity.organizerID
+    }
 }
 
 
