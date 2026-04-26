@@ -28,6 +28,8 @@ struct ActivityDetailsNavigationBar: View {
     @State private var selectedParticipant: ParticipantInfo?
     @State private var unableToRemovePlayerFromActivity = false
     
+    let urlPrefixString = "https://sportlinkapp.ca/events"
+    
     // MARK: Body et viewbuilders
     var body: some View {
         VStack {
@@ -42,6 +44,8 @@ struct ActivityDetailsNavigationBar: View {
                 
                 HStack{
                     addAPhotoButton
+                    
+                    shareActivity
                     
                     if !hideEditableButton {
                         settingsButton
@@ -150,6 +154,26 @@ struct ActivityDetailsNavigationBar: View {
                 .opacity(1 - headerOpacity)
         )
         .contentShape(Circle())
+    }
+    
+    @ViewBuilder
+    private var shareActivity: some View {
+        if let aid = activity.id,
+           let url = URL(string: "\(urlPrefixString)/?id=\(aid)") {
+            ShareLink(item: url, preview: SharePreview("Invite friends to this activity!", image: Image("app-icon"))) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 18, weight: .semibold))
+                    .tint(.primary)
+            }
+            .frame(width: 36, height: 36)
+            .background(
+                Circle()
+                    .fill(.ultraThinMaterial)
+                    .shadow(color: Color.black.opacity(0.15), radius: 4)
+                    .opacity(1 - headerOpacity)
+            )
+            .contentShape(Circle())
+        }
     }
     
     @ViewBuilder

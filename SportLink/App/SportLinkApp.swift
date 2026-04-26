@@ -71,17 +71,55 @@ struct SportLinkApp: App {
                 .environmentObject(activityService)
                 .environmentObject(notificationService)
                 .onOpenURL { url in
-                    let string = url.absoluteString
+                    guard let requestedActivityId = extractActivityID(from: url) else { return }
                     
-                    if string.contains("events/") {
-                        let requestedActivityId = string.replacingOccurrences(of: "sportlink://events/", with: "")
-                        
-                        // always open in the default route
-                        appData.selectedTab = .discover
-                        appData.selectedDiscoverMode = .list
-                        appData.pendingActivivtyDeepLinkID = requestedActivityId
-                    }
+                    // Always open in the default route.
+                    appData.selectedTab = .discover
+                    appData.selectedDiscoverMode = .list
+                    appData.pendingActivivtyDeepLinkID = requestedActivityId
                 }
         }
+    }
+    
+    private func extractActivityID(from url: URL) -> String? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let scheme = components.scheme?.lowercased() else {
+            return nil
+        }
+        
+        if scheme == "sportlink", components.host?.lowercased() == "events" {
+            return cleanActivityID(components.path)
+        }
+        
+        guard scheme == "https" else { return nil }
+        
+        guard let host = components.host?.lowercased(),
+              host == "sportlinkapp.ca" || host == "www.sportlinkapp.ca" else {
+            return nil
+        }
+        
+        guard components.path.hasPrefix("/events") else { return nil }
+        
+        if let idFromQuery = components.queryItems?.first(where: { $0.name.lowercased() == "id" })?.value {
+            return cleanActivityID(idFromQuery)
+        }
+        
+        let segments = components.path.split(separator: "/").map(String.init)
+        if segments.count >= 2, segments[0].lowercased() == "events" {
+            return cleanActivityID(segments[1])
+        }
+        
+        return nil
+    }
+    
+    private func cleanActivityID(_ rawValue: String?) -> String? {
+        guard let rawValue else { return nil }
+        
+        let decoded = rawValue.removingPercentEncoding ?? rawValue
+        let trimmed = decoded
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        
+        return trimmed.isEmpty ? nil : trimmed
     }
 }

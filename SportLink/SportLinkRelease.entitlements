@@ -8,5 +8,10 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:sportlinkapp.ca</string>
+		<string>webcredentials:example.com</string>
+	</array>
 </dict>
 </plist>
