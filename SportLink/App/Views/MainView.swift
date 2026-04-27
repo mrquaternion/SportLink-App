@@ -102,6 +102,7 @@ struct MainView: View {
                     BookingsView(activityService: activityService, session: session)
                         .environmentObject(activitiesVM)
                         .environmentObject(appData)
+                        .environmentObject(discoverListVM)
                 case .profile:
                     ProfileView(onLogout: onLogout)
                         .environmentObject(session)

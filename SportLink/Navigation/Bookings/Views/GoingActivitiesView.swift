@@ -28,9 +28,9 @@ struct GoingActivitiesView: View {
                 LazyVStack(spacing: 20) {
                     ForEach(goingActivitiesVM.activities) { activite in
                         ActivityCardRow(activite: activite)
-                        .hideJoinButton()
-                        .extendedDate()
-                        .environment(\.activitySource, .going)
+                            .hideJoinButton()
+                            .extendedDate()
+                            .environment(\.activitySource, .going)
                     }
                 }
                 .padding(.horizontal, 20)

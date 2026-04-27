@@ -26,7 +26,6 @@ enum BookingsTab: String, CaseIterable {
 }
 
 struct BookingsView: View {
-    
     @EnvironmentObject var activitesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
     @EnvironmentObject var appVM: AppData

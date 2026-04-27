@@ -28,8 +28,8 @@ struct BookmarkedActivitiesView: View {
                 LazyVStack(spacing: 20) {
                     ForEach(bookmarkedActivitiesVM.activities) { activite in
                         ActivityCardRow(activite: activite)
-                        .extendedDate()
-                        .environment(\.activitySource, .discover)
+                            .extendedDate()
+                            .environment(\.activitySource, .discover)
                     }
                 }
                 .padding(.horizontal, 20)

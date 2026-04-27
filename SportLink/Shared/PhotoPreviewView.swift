@@ -51,7 +51,6 @@ struct PhotoPreviewView: View {
                                 Capsule()
                                     .foregroundStyle(.defaultColourPrimary)
                             }
-                        
                     }
                     
                     Text(NSLocalizedString("photo_preview_submit_description", comment: ""))

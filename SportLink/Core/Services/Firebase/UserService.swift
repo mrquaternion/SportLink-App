@@ -72,6 +72,16 @@ class UserService: ObservableObject {
     static let shared = UserService()
     private let MAX_RECENT_TEAMMATES = 15
     
+    func removeUserFCMToken(for uid: String) async throws {
+        let ref = Firestore.firestore()
+            .collection("users")
+            .document(uid)
+        
+        try await ref.updateData([
+            "fcmToken": FieldValue.delete(),
+        ])
+    }
+    
     func fetchUserAsParticipant(for uid: String) async -> ParticipantInfo? {
         do {
             let ref = Firestore.firestore()
