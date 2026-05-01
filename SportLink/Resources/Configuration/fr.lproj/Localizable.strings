@@ -157,11 +157,11 @@
 "open_to_guests_invitations" = "ouvert aux invitations invités";
 "opening_in_apple_maps" = "ouverture dans Plans";
 "or" = "ou";
-"organizer" = "organisateur :";
+"organizer" = "organisateur";
 "other_sports" = "autres sports";
 "others" = "autres";
 "overlapping_detected" = "chevauchement détecté";
-"participants" = "participants : ";
+"participants" = "participants";
 "password" = "mot de passe";
 "password_2" = "mot de passe *";
 "password_must_be_at" = "le mot de passe doit contenir au moins 6 caractères";
@@ -351,3 +351,11 @@
 "contact_us" = "nous contacter";
 "open_source_licenses" = "Licences Open Source";
 "search_this_area" = "rafraîchir la zone";
+"remove_participants" = "retirer participants";
+"confirmation_participant_removal" = "êtes-vous certain de vouloir retirer ce joueur de l'activité ?";
+"unable_to_remove_player_from_activity" = "impossible de retirer ce joueur pour le moment";
+"no" = "non";
+"yes" = "oui";
+"share" = "partager";
+"copy" = "copier";
+"unable_to_load_activity" = "impossible de charger l'activité";

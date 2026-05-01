@@ -218,7 +218,7 @@ struct CustomChatView: View {
             })
         } else if participants.count == 1 {
             ProfilePictureDisplay(image: participants[0].image, size: 28, overlayContent: {
-                Text(profilePictureInitials(from: participants[0].name))
+                Text(profilePictureInitials(firstname: participants[0].firstname, lastname: participants[0].lastname))
                     .foregroundStyle(.white, Color(.systemGray2))
             })
         } else {
@@ -228,7 +228,7 @@ struct CustomChatView: View {
                     Spacer()
                     HStack {
                         ProfilePictureDisplay(image: participants[0].image, size: 28, overlayContent: {
-                            Text(profilePictureInitials(from: participants[0].name))
+                            Text(profilePictureInitials(firstname: participants[0].firstname, lastname: participants[0].lastname))
                                 .foregroundStyle(.white, Color(.systemGray2))
                         })
                         .overlay(
@@ -245,7 +245,7 @@ struct CustomChatView: View {
                     HStack {
                         Spacer()
                         ProfilePictureDisplay(image: participants[1].image, size: 28, overlayContent: {
-                            Text(profilePictureInitials(from: participants[1].name))
+                            Text(profilePictureInitials(firstname: participants[1].firstname, lastname: participants[1].lastname))
                                 .foregroundStyle(.white, Color(.systemGray))
                         })
                     }
@@ -284,18 +284,13 @@ extension View {
 #Preview {
     let activity = Activity.mockSamples[0]
     
-    let participants = [
-        ParticipantInfo(id: UUID().uuidString, name: "Alexandre", image: UIImage(named: "Alexandre")),
-        ParticipantInfo(id: UUID().uuidString, name: "Josh", image: UIImage(named: "Josh"))
-    ]
+    let participants = ParticipantInfo.mockSamples
     
     CustomChatView(activity: activity, organizerInfo: participants[0], participants: .constant([participants[1]]))
         .environmentObject(ChatLogVM(activityID: "1"))
 }
 
 #Preview {
-    let participant = ParticipantInfo(id: UUID().uuidString, name: "Alexandre", image: UIImage(named: "Alexandre"))
-    
-    CustomChatView(activity: Activity.mockSamples[0], organizerInfo: participant, participants: .constant([]))
+    CustomChatView(activity: Activity.mockSamples[0], organizerInfo: ParticipantInfo.mockSamples[0], participants: .constant([]))
         .environmentObject(ChatLogVM(activityID: "1"))
 }

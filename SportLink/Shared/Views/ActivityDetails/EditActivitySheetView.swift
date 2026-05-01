@@ -1,7 +1,7 @@
 import SwiftUI
 import MapKit
 
-struct EditActivityView: View {
+struct EditActivitySheetView: View {
     @EnvironmentObject var activityService: ActivityService
     @EnvironmentObject var activitesVM: ActivityDetailsVM
     @Environment(\.dismiss) var dismiss
@@ -383,6 +383,6 @@ struct EditActivityView: View {
 }
 
 #Preview {
-    EditActivityView(activite: .constant(Activity.mockSamples[0]))
+    EditActivitySheetView(activite: .constant(Activity.mockSamples[0]))
         .withPreviewDependencies([.activityDetailsVM, .activityService])
 }

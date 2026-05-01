@@ -19,6 +19,8 @@ final class PoiSearchVM {
     }
     
     func parkLocalAddress(for parkId: String) async -> String? {
+        guard let parkId = Int(parkId) else { return nil }
+
         do {
             let park = try await SupabaseService.shared.getPark(parkId: parkId)
 
@@ -34,14 +36,15 @@ final class PoiSearchVM {
                         return
                     }
 
-                    let address: String
+                    let address: String?
                     if #available(iOS 26.0, *) {
-                        address = item.address?.fullAddress ?? ""
+                        address = item.address?.fullAddress
                     } else {
-                        address = item.placemark.title ?? ""
+                        address = item.placemark.title
                     }
 
-                    continuation.resume(returning: address)
+                    let trimmed = address?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    continuation.resume(returning: trimmed?.isEmpty == false ? trimmed : nil)
                 }
             }
 

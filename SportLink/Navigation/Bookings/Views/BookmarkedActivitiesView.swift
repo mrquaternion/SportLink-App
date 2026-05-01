@@ -10,7 +10,7 @@ import SwiftUI
 
 struct BookmarkedActivitiesView: View {
     @EnvironmentObject var bookmarkedActivitiesVM: BookmarkedActivitiesVM
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     var body: some View {
         ScrollView { activitiesSection }
@@ -28,8 +28,8 @@ struct BookmarkedActivitiesView: View {
                 LazyVStack(spacing: 20) {
                     ForEach(bookmarkedActivitiesVM.activities) { activite in
                         ActivityCardRow(activite: activite)
-                        .extendedDate()
-                        .environment(\.activitySource, .discover)
+                            .extendedDate()
+                            .environment(\.activitySource, .discover)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -61,7 +61,7 @@ struct BookmarkedActivitiesView: View {
 #Preview {
     BookmarkedActivitiesView()
         .withPreviewDependencies([.activityDetailsVM])
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
         .environmentObject(
             BookmarkedActivitiesVM(
                 activityService: PreviewDependencies.activityService,

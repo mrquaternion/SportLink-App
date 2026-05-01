@@ -62,14 +62,15 @@ class SupabaseService {
         return result
     }
     
-    func getPark(parkId: String) async throws -> SupabasePark {
+    func getPark(parkId: Int) async throws -> SupabasePark {
         let result: SupabasePark = try await client
             .from("parks")
             .select()
             .eq("id", value: parkId)
+            .single()
             .execute()
             .value
-        
+
         return result
     }
 }

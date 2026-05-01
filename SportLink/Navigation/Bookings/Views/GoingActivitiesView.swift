@@ -10,7 +10,7 @@ import SwiftUI
 struct GoingActivitiesView: View {
 
     @EnvironmentObject var goingActivitiesVM: GoingActivitiesVM
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     var body: some View {
         ScrollView { activitiesSection }
@@ -28,9 +28,9 @@ struct GoingActivitiesView: View {
                 LazyVStack(spacing: 20) {
                     ForEach(goingActivitiesVM.activities) { activite in
                         ActivityCardRow(activite: activite)
-                        .hideJoinButton()
-                        .extendedDate()
-                        .environment(\.activitySource, .going)
+                            .hideJoinButton()
+                            .extendedDate()
+                            .environment(\.activitySource, .going)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -65,5 +65,5 @@ struct GoingActivitiesView: View {
     GoingActivitiesView()
         .withPreviewDependencies([.activityDetailsVM])
         .environmentObject(GoingActivitiesVM(serviceActivites: activityService))
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
 }

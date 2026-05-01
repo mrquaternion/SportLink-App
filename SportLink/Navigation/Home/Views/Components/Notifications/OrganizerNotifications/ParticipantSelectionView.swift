@@ -57,7 +57,7 @@ struct ParticipantSelectionView: View {
                 }
             }
             
-            Text(participant.name)
+            Text("\(participant.firstname) \(participant.lastname)")
                 .font(.callout)
                 .lineLimit(1)
                 .frame(maxWidth: 64)
@@ -84,7 +84,7 @@ struct ParticipantSelectionView: View {
 
 #Preview("Participant Selection") {
     ParticipantSelectionView(
-        participant: ParticipantInfo(id: UUID().uuidString, name: "Ibrahim", image: nil),
+        participant: ParticipantInfo.mockSamples[0],
         selectedIDs: .constant(Set()),
         isLocked: true
     )

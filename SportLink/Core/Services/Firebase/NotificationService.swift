@@ -8,6 +8,7 @@
 import FirebaseAuth
 import FirebaseFirestore
 import Combine
+import UIKit
 
 @MainActor
 class NotificationService: ObservableObject {
@@ -53,89 +54,59 @@ class NotificationService: ObservableObject {
                 
                 Task { @MainActor in
                     self.notificationItems = await self.buildNotificationItems(from: notifications)
+                    self.syncAppIconBadgeCount()
                     print(notifications)
                 }
             }
     }
     
     private func buildNotificationItems(from notifications: [AppNotification]) async -> [(AppNotification, Activity?)] {
-        await withTaskGroup(of: (AppNotification, Activity?).self) { group in
+        await withTaskGroup(of: (AppNotification, Activity?)?.self) { group in
             for notif in notifications {
                 group.addTask {
                     var activity: Activity? = nil
                     if let activityId = notif.activityId {
                         activity = try? await self.activityRepository.fetchActivityByID(for: activityId)
                     }
+                    
+                    // Hide stale notification rows for ended activities, except
+                    // organizer confirmation notifications that are meant to
+                    // appear after an activity has ended.
+                    if
+                        notif.type != .activityFinishedConfirmOrganizer,
+                        let activity,
+                        activity.date.end <= Date()
+                    {
+                        return nil
+                    }
+                    
                     return (notif, activity)
                 }
             }
             
             var results: [(AppNotification, Activity?)] = []
             for await item in group {
-                results.append(item)
+                if let item {
+                    results.append(item)
+                }
             }
             return results
         }
-    }
-    
-    func markNotificationStatus(for notification: AppNotification, newStatus: NotificationStatus, winners: [ParticipantInfo]) async throws {
-        guard let nid = notification.id else { throw URLError(.badServerResponse) /* for now, not a good habit */ }
-       
-        let notificationRef = Firestore.firestore()
-            .collection("notifications")
-            .document(nid)
-        
-        guard let activityID = notification.activityId else { throw NotificationError.missingActivityID }
-        
-        let activityRef = Firestore.firestore()
-            .collection("activities")
-            .document(activityID)
-        
-        // verify that the activity exists before updating
-        let activitySnapshot = try await activityRef.getDocument()
-        guard activitySnapshot.exists else { throw NotificationError.activityNotFound(activityID) }
-        
-        switch notification.type {
-        case .activityFinishedConfirm_Organizer:
-            try await activityRef.updateData(["winners": winners.map { $0.id }])
-        case .activityInvitation:
-            // MARK: To fill
-            break
-        }
-        
-        try await notificationRef.updateData(["status": newStatus.rawValue])
-    }
-
-    func sendActivityInvitation(to userId: String, activityId: String) async throws {
-        let ref = Firestore.firestore().collection("notifications")
-
-        let existingInviteSnapshot = try await ref
-            .whereField("userId", isEqualTo: userId)
-            .whereField("activityId", isEqualTo: activityId)
-            .whereField("type", isEqualTo: NotificationType.activityInvitation.rawValue)
-            .whereField("status", isEqualTo: NotificationStatus.unread.rawValue)
-            .limit(to: 1)
-            .getDocuments()
-
-        if existingInviteSnapshot.documents.first != nil {
-            throw NotificationError.invitationAlreadySent
-        }
-
-        let dto = AppNotificationDTO(
-            userId: userId,
-            type: NotificationType.activityInvitation.rawValue,
-            activityId: activityId,
-            status: NotificationStatus.unread.rawValue,
-            createdAt: nil
-        )
-
-        _ = try ref.addDocument(from: dto)
     }
     
     func stopListening() {
         listener?.remove()
         listener = nil
         notificationItems = []
+        syncAppIconBadgeCount()
+    }
+
+    func syncAppIconBadgeCount() {
+        let unreadCount = notificationItems
+            .filter { $0.0.status == .unread }
+            .count
+
+        UIApplication.shared.applicationIconBadgeNumber = unreadCount
     }
 }
 

@@ -190,6 +190,38 @@ class DiscoverListVM: ObservableObject {
         }
     }
     
+    func verifyExistenceOfActivityIdComingFromDeepLink(for aid: String, user: User?) async throws -> (Activity, ActivityRole) {
+        let document = try await Firestore.firestore()
+            .collection("activities")
+            .document(aid)
+            .getDocument()
+        
+        guard document.exists else { throw URLError(.fileDoesNotExist) }
+        
+        let activityDTO = try document.data(as: ActivityDTO.self)
+        let activity = activityDTO.toActivity()
+        
+        guard activity.finishedStatus == .ongoing && activity.date.end > Date.now else {
+            throw URLError(.resourceUnavailable)
+        }
+        
+        guard let user, let uid = user.id else {
+            throw URLError(.badURL)
+        }
+        
+        let currentUserID = uid.toUserID
+        var role: ActivityRole
+        if activity.organizerID == currentUserID {
+            role = .hosting
+        } else if activity.players.contains(currentUserID) {
+            role = .going
+        } else {
+            role = .discover
+        }
+        
+        return (activity, role)
+    }
+    
     private func searchFilterAndSort(
         option: SortOption,
         text: String,

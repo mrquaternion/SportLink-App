@@ -10,7 +10,7 @@ import MapKit
 
 struct InfrastructureSheetDetails: View {
     @Environment(\.dismiss) var dismiss
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     @EnvironmentObject var createActivityVM: CreateActivityVM
     @EnvironmentObject var viewModel: SupabaseMapVM
     

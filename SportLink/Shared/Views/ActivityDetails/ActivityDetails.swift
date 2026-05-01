@@ -19,12 +19,17 @@ struct ActivityDetails: View {
     @State private var showSettingsDialog = false
     @State private var confirmDeletion = false
     @State private var showEditView = false
+    @State private var showParticipantsRemovalView = false
     @State private var showInteractiveMapFullscreen = false
     @State private var isFavourite = false // Temporairy variable
     @State private var refreshID = UUID()
     @State private var infrastructureAssets = [InfrastructureImageAsset]()
     
     @State private var openAddAPhotoView = false
+    
+    @State private var organizerInfo: ParticipantInfo?
+    @State private var participantsInfo: [ParticipantInfo] = []
+    @State private var isLoadingParticipantsInfo = true
     
     @Binding var activity: Activity
     var updateNotificationStatus: (() -> Void)? = nil
@@ -42,6 +47,11 @@ struct ActivityDetails: View {
         return false
     }
     
+    private var peopleTaskKey: String {
+        let participantsKey = activity.players.map(\.value).joined(separator: "|")
+        return "\(activity.organizerID.value)|\(participantsKey)"
+    }
+    
     var body: some View {
         ZStack {
             /// Interactive map
@@ -55,16 +65,29 @@ struct ActivityDetails: View {
             ZStack {
                 ActivityDetailsNavigationBar(
                     headerOpacity: $headerOpacity,
-                    title: activity.sport.capitalized,
-                    openAddAPhotoView: $openAddAPhotoView
-                ) {
-                    showSettingsDialog = true
-                } closeDetails: { dismiss() }
+                    activity: $activity,
+                    refreshID: $refreshID,
+                    participantsInfo: $participantsInfo,
+                    openAddAPhotoView: $openAddAPhotoView,
+                    showEditView: $showEditView,
+                    showParticipantsRemovalView: $showParticipantsRemovalView,
+                    removePlayer: { playerId in
+                        await activitiesVM.removePlayerFromActivity(
+                            activityId: activity.id,
+                            playerId: playerId
+                        )
+                    },
+                    afterTapOptions: { showSettingsDialog = true },
+                    closeDetails: { dismiss() }
+                )
                 
                 ActivityDetailsScrollContentView(
                     headerOpacity: $headerOpacity,
                     isFavourite: $isFavourite,
                     showInteractiveMapFullscreen: $showInteractiveMapFullscreen,
+                    organizerInfo: $organizerInfo,
+                    participantsInfo: $participantsInfo,
+                    isLoadingParticipantsInfo: $isLoadingParticipantsInfo,
                     isPlaceholderHeader: isPlaceholderHeader,
                     firstHeaderAsset: firstHeaderAsset,
                     infrastructureAssets: infrastructureAssets,
@@ -80,23 +103,24 @@ struct ActivityDetails: View {
                 let coordinates = CLLocationCoordinate2D(latitude: activity.location.latitude, longitude: activity.location.longitude)
                 await activitiesVM.generatePreview(coordinates: coordinates)
             }
+            .task(id: peopleTaskKey) {
+                isLoadingParticipantsInfo = true
+                organizerInfo = nil
+                participantsInfo = []
+
+                async let fetchedOrganizer = activitiesVM.fetchUserInfo(for: activity.organizerID.value)
+                async let fetchedParticipants = activitiesVM.participantImagesAndNames(participantIds: activity.players)
+
+                organizerInfo = await fetchedOrganizer
+                participantsInfo = await fetchedParticipants
+                isLoadingParticipantsInfo = false
+            }
             .confirmationDialog("settings_2".localizedFirstCapitalized, isPresented: $showSettingsDialog, titleVisibility: .visible) {
                 Button("edit_activity".localizedFirstCapitalized) { showEditView = true }
+                Button("remove_participants".localizedFirstCapitalized) { showParticipantsRemovalView = true }
                 Button("delete_activity".localizedFirstCapitalized, role: .destructive) { confirmDeletion = true }
                 Button("cancel_2".localizedFirstCapitalized, role: .cancel) { }
             }
-            .sheet(isPresented: $showEditView) {
-                NavigationStack {
-                    EditActivityView(activite: $activity) {
-                        refreshID = UUID()
-                    }
-                    .environmentObject(activityService)
-                    .environmentObject(activitiesVM)
-                }
-            }
-            .fullScreenCover(isPresented: $openAddAPhotoView, content: {
-                AddAPhotoView(location: activity.location)
-            })
             .onChange(of: activity) { _, _ in
                 refreshID = UUID()
             }

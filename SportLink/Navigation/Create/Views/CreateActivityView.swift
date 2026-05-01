@@ -7,6 +7,7 @@
 
 import SwiftUI
 import CoreLocation
+import MapboxMaps
 
 enum ActiveOverlayType {
     case none, sport, date, time, participants, invites
@@ -18,12 +19,17 @@ struct TripleDatesSelection: Equatable {
     let end: Date
 }
 
+private struct MapSelectionSnapshot {
+    let selectedParkId: Int32?
+    let selectedInfrastructure: SupabaseInfrastructure?
+    let viewport: Viewport
+}
+
 struct CreateActivityView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) var scenePhase
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     @EnvironmentObject var userSession: UserSession
-    @EnvironmentObject var notificationService: NotificationService
     @EnvironmentObject var vm: CreateActivityVM
     
     @State private var showMap = false
@@ -35,6 +41,7 @@ struct CreateActivityView: View {
     @State private var showOverlapAlert = false
     @State private var showTeammatesDropUp = false
     @State private var selectedTeammates: Set<String> = Set<String>()
+    @State private var mapSelectionSnapshot: MapSelectionSnapshot?
     
     private let titleLimit = 30
     private let descriptionLimit = 420
@@ -80,7 +87,7 @@ struct CreateActivityView: View {
                     .toolbar {
                         ToolbarItem(placement: .navigationBarLeading) {
                             Button("cancel".localizedFirstCapitalized) {
-                                showMap = false
+                                cancelMapSelection()
                             }
                             .fontWeight(.medium)
                             .foregroundStyle(.blue)
@@ -88,6 +95,7 @@ struct CreateActivityView: View {
                         
                         ToolbarItem(placement: .navigationBarTrailing) {
                             Button("done".localizedFirstCapitalized) {
+                                mapSelectionSnapshot = nil
                                 showMap = false
                             }
                             .fontWeight(.medium)
@@ -123,6 +131,15 @@ struct CreateActivityView: View {
         .onChange(of: vm.selectedInfrastructure) { _, _ in
             Task {
                 await vm.refreshPreview()
+            }
+        }
+        .onChange(of: showMap) { _, isPresented in
+            if isPresented {
+                mapSelectionSnapshot = MapSelectionSnapshot(
+                    selectedParkId: vm.selectedParkId,
+                    selectedInfrastructure: vm.selectedInfrastructure,
+                    viewport: vm.viewport
+                )
             }
         }
     }
@@ -213,21 +230,12 @@ struct CreateActivityView: View {
                 infraChoisie: Binding(
                     get: { vm.selectedInfrastructure },
                     set: { vm.selectedInfrastructure = $0 }
-                ),
-                erreur: $vm.infrastructureError
+                )
             )
             .padding(.horizontal)
+
             
-            Text(
-                vm.infrastructureError ??
-                (vm.selectedInfrastructure != nil
-                 ? "a_marker_has_been".localizedFirstCapitalized
-                 : "click_on_the_map".localizedFirstCapitalized)
-            )
-            .font(.caption)
-            .foregroundStyle(vm.infrastructureError != nil ? .defaultColourPrimary : .secondary)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.horizontal)
+            
         }
     }
     
@@ -310,13 +318,14 @@ struct CreateActivityView: View {
                         guard let aid = aid else { return }
                         
                         for teammateID in Array(selectedTeammates) {
-                            try await notificationService.sendActivityInvitation(to: teammateID, activityId: aid)
+                            try await NotificationRepository.shared.sendActivityInvitation(to: teammateID, activityId: aid)
                         }
                         
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                             dismiss()
                             appVM.selectedTab = .bookings
                             appVM.selectedBookingsTab = .hosting
+                            vm.clearMapStateAndFielsOnExit()
                         }
                     }
                 }
@@ -346,6 +355,19 @@ struct CreateActivityView: View {
     
     private var isDisabled: Bool {
         vm.title.isEmpty || vm.participantsCount == 0 || vm.selectedInfrastructure == nil || showOverlapAlert
+    }
+
+    private func cancelMapSelection() {
+        let snapshot = mapSelectionSnapshot
+        mapSelectionSnapshot = nil
+        showMap = false
+
+        guard let snapshot else { return }
+        DispatchQueue.main.async {
+            vm.selectedParkId = snapshot.selectedParkId
+            vm.selectedInfrastructure = snapshot.selectedInfrastructure
+            vm.viewport = snapshot.viewport
+        }
     }
     
     @ViewBuilder
@@ -488,6 +510,6 @@ struct CreateActivityView: View {
 #Preview {
     CreateActivityView()
         .withPreviewDependencies([.userSession])
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
         .environmentObject(CreateActivityVM(activityService: PreviewDependencies.activityService))
 }

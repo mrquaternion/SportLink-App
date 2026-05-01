@@ -15,17 +15,16 @@ struct ActivityDetailsContent: View {
     @Environment(\.isInFavouriteView) var isInFavouriteView
     @Environment(\.isComingFromNotifications) var isComingFromNotifications
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) var colourScheme
     
     // MARK: Variables et propriétés calculées
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     @State private var showAddToCalendarDialog = false
     @State private var showRouteConfirmation = false
     @State private var mapRouteItem: MKMapItem?
-    
-    @State private var organizerInfo: ParticipantInfo?
     
     @State private var showFavouritesDialog = false
     @State private var showLeaveDialog = false
@@ -33,16 +32,16 @@ struct ActivityDetailsContent: View {
     
     @State private var etendre = false
     @State private var angleRotationChevron: Double = 0
-    @State private var participantsInfo: [ParticipantInfo] = []
     
     @StateObject private var chatLogVM: ChatLogVM
     
     var activity: Activity
     @Binding var isFavourite: Bool
     @Binding var showInteractiveMapFullscreen: Bool
+    @Binding var organizerInfo: ParticipantInfo?
+    @Binding var participantsInfo: [ParticipantInfo]
+    @Binding var isLoadingParticipantsInfo: Bool
     let updateNotificationStatus: (() -> Void)?
-    
-    let couleurDeFondDistance = Color(red: 0.784, green: 0.231, blue: 0.216)
     
     private var coordsInfrastructure: CLLocationCoordinate2D {
         return CLLocationCoordinate2D(latitude: activity.location.latitude, longitude: activity.location.longitude)
@@ -53,13 +52,10 @@ struct ActivityDetailsContent: View {
         let (_, tempsDebut, tempsFin) = activity.date.displayFormat
         return (date, "\(tempsDebut) - \(tempsFin)")
     }
-
-    private var peopleTaskKey: String {
-        let participantsKey = activity.players.map(\.value).joined(separator: "|")
-        return "\(activity.organizerID.value)|\(participantsKey)"
-    }
     
     private var estNonRejoignable: Bool {
+        activity.finishedStatus != .ongoing ||
+        activity.date.end <= Date() ||
         activity.status == .full ||
         activity.numberOfPlayers - activity.players.count <= 0
     }
@@ -68,11 +64,17 @@ struct ActivityDetailsContent: View {
         activity: Activity,
         isFavourite: Binding<Bool>,
         showInteractiveMapFullscreen: Binding<Bool>,
+        organizerInfo: Binding<ParticipantInfo?>,
+        participantsInfo: Binding<[ParticipantInfo]>,
+        isLoadingParticipantsInfo: Binding<Bool>,
         updateNotificationStatus: (() -> Void)?
     ) {
         self.activity = activity
         _isFavourite = isFavourite
         _showInteractiveMapFullscreen = showInteractiveMapFullscreen
+        _organizerInfo = organizerInfo
+        _participantsInfo = participantsInfo
+        _isLoadingParticipantsInfo = isLoadingParticipantsInfo
         self.updateNotificationStatus = updateNotificationStatus
         
         _chatLogVM = StateObject(wrappedValue: ChatLogVM(activityID: activity.id ?? ""))
@@ -84,12 +86,12 @@ struct ActivityDetailsContent: View {
             // VStack permet de masquer le rectangle transparant qui apparaît entre le top du sheet et le bas
             VStack {
                 // Entête
-                enTeteFeuilleModale
+                modalSheetHeader
                 VStack(spacing: 20) {
-                    calendrierEtDescriptionEtUtilisateurs
-                    carteInteractive
-                    boutonOuvrirRouteDansMaps
-                    boutonRejoindre
+                    calendarAndDescriptionAndUsersSection
+                    interactiveMapSection
+                    buttonOpenInMaps
+                    buttonJoin
                     leaveButton
                 }
                 .padding(.vertical)
@@ -130,7 +132,7 @@ struct ActivityDetailsContent: View {
                         try await activityService.updateParticipants(
                             for: activity.id!,
                             with: utilisateur.uid,
-                            remove: false
+                            remove: true
                         )
                         
                         await activitiesVM.updateStatusAndSpots(activityId: activity.id!)
@@ -146,23 +148,29 @@ struct ActivityDetailsContent: View {
         } message: {
             Text("leaving_this_activity_will".localizedFirstCapitalized)
         }
-        .task(id: peopleTaskKey) {
-            organizerInfo = await activitiesVM.fetchUserInfo(for: activity.organizerID.value)
-            participantsInfo = await activitiesVM.participantImagesAndNames(participantIds: activity.players)
-        }
     }
     
     @ViewBuilder
-    private var enTeteFeuilleModale: some View {
+    private var modalSheetHeader: some View {
         HStack {
             VStack(alignment: .leading) {
                 // Titre de l'activité
                 Text(activity.title)
                     .font(.system(size: 24).weight(.semibold))
-                // Parc de l'activité
-                Text(activity.location.parkName)
+                // Sport et parc de l'activité
+                HStack(spacing: 6) {
+                    HStack(spacing: 4) {
+                        Image(systemName: Sport.fromJSONName(activity.sport).icon)
+                        Text(activity.sport.capitalized)
+                    }
                     .font(.callout.weight(.light))
-                    .foregroundStyle(.secondary)
+                    Text("@")
+                        .font(.callout)
+                    Text(activity.location.parkName)
+                        .font(.callout.weight(.light))
+                }
+                .foregroundStyle(.secondary)
+                
             }
             Spacer()
             // MARK: Bouton favoris
@@ -196,7 +204,7 @@ struct ActivityDetailsContent: View {
     }
     
     @ViewBuilder
-    private var calendrierEtDescriptionEtUtilisateurs: some View {
+    private var calendarAndDescriptionAndUsersSection: some View {
         Divider()
         // Date
         HStack(alignment: .center) {
@@ -225,7 +233,7 @@ struct ActivityDetailsContent: View {
                 } else {
                     Task { @MainActor in
                         await CalendarManager().addToCalendar(
-                            for: aid,
+                            for: aid, 
                             title: activity.title,
                             startDate: activity.date.start,
                             endDate: activity.date.end,
@@ -244,6 +252,7 @@ struct ActivityDetailsContent: View {
             NavigationLink {
                 CustomChatView(activity: activity, organizerInfo: organizerInfo, participants: $participantsInfo)
                     .environmentObject(chatLogVM)
+                    .environmentObject(appVM)
             } label: {
                 HStack(alignment: .center) {
                     Image(systemName: "bubble.left.and.bubble.right")
@@ -310,23 +319,36 @@ struct ActivityDetailsContent: View {
     
     @ViewBuilder
     private var participants: some View {
-        let organizerInitials = profilePictureInitials(from: organizerInfo?.name ?? "")
+        let organizerInitials = profilePictureInitials(firstname: organizerInfo?.firstname, lastname: organizerInfo?.lastname)
 
         /// Organizator
-        HStack {
+        VStack(alignment: .leading) {
             Text("organizer".localizedFirstCapitalized)
                 .font(.headline)
                 .foregroundColor(.primary)
             
-            ProfilePictureDisplay(image: organizerInfo?.image, size: 34, overlayContent: {
-                Text(organizerInitials.isEmpty ? "?" : organizerInitials)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white, Color(.systemGray2))
-            })
-            
-            if let name = organizerInfo?.name {
-                Text(name)
-                    .font(.subheadline)
+            HStack(spacing: 12) {
+                if let image = organizerInfo?.image {
+                    ProfilePictureDisplay(image: image, size: 42, overlayContent: {
+                        Text(organizerInitials.isEmpty ? "?" : organizerInitials)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white, Color(.systemGray2))
+                    })
+                } else {
+                    Circle()
+                        .frame(width: 40, height: 40)
+                        .shimmer(.default(for: colourScheme, speed: 1.5))
+                }
+                
+                if let name = organizerInfo?.firstname {
+                    Text(name)
+                        .font(.headline)
+                        .fontWeight(.regular)
+                } else {
+                    RoundedRectangle(cornerRadius: 6)
+                        .frame(width: 200, height: 20)
+                        .shimmer(.default(for: colourScheme, speed: 1.5))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -338,11 +360,15 @@ struct ActivityDetailsContent: View {
                 .foregroundColor(.primary)
             
             Group {
-                if !participantsInfo.isEmpty {
+                if isLoadingParticipantsInfo {
+                    RoundedRectangle(cornerRadius: 10)
+                        .frame(height: 100)
+                        .shimmer(.default(for: colourScheme))
+                } else if !participantsInfo.isEmpty {
                     VStack {
                         HFlow(horizontalAlignment: .leading, verticalAlignment: .top) {
                             ForEach(participantsInfo) { participant in
-                                let participantInitials = profilePictureInitials(from: participant.name)
+                                let participantInitials = profilePictureInitials(firstname: participant.firstname, lastname: participant.lastname)
 
                                 HStack {
                                     ProfilePictureDisplay(image: participant.image, size: 34, overlayContent: {
@@ -351,10 +377,10 @@ struct ActivityDetailsContent: View {
                                             .foregroundStyle(.white, Color(.systemGray2))
                                     })
                                     
-                                    Text(participant.name)
+                                    Text(participant.firstname)
                                         .font(.subheadline)
                                 }
-                                .padding(.vertical, 6)
+                                .padding(.vertical, 8)
                                 .padding(.horizontal, 12)
                                 .background(
                                     RoundedRectangle(cornerRadius: 10)
@@ -385,9 +411,16 @@ struct ActivityDetailsContent: View {
                             .stroke(.gray, lineWidth: 1)
                     )
                 } else {
-                    Label("no_participants_yet".localizedFirstCapitalized, systemImage: "person.3")
-                        .font(.subheadline)
+                    Text("no_participants_yet".localizedFirstCapitalized)
+                        .font(.subheadline.weight(.light))
                         .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(.gray, lineWidth: 1)
+                        )
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -395,55 +428,51 @@ struct ActivityDetailsContent: View {
     }
     
     @ViewBuilder
-    private var carteInteractive: some View {
+    private var interactiveMapSection: some View {
         // Aperçu
         VStack {
             if let image = activitiesVM.snapshotImage {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-            } else {
-                Rectangle()
-                    .fill(Color.gray.opacity(0.1))
-                    .overlay(ProgressView())
-            }
-        }
-        .mask(RoundedRectangle(cornerRadius: 20))
-        .overlay(alignment: .topTrailing) {
-            if activitiesVM.snapshotImage != nil {
-                // Bouton ouvrir fullscreen
-                Image(systemName: "arrow.down.left.and.arrow.up.right")
-                    .font(.system(size: 18))
-                    .padding(10)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Circle())
-                    .shadow(color: .black.opacity(0.2), radius: 2, y: 2)
-                    .padding([.trailing, .top], 10)
-                    .onTapGesture {
-                        withAnimation(.snappy) {
-                            showInteractiveMapFullscreen = true
-                        }
+                    .mask(RoundedRectangle(cornerRadius: 20))
+                    .overlay(alignment: .topTrailing) {
+                        // Bouton ouvrir fullscreen
+                        Image(systemName: "arrow.down.left.and.arrow.up.right")
+                            .font(.system(size: 18))
+                            .padding(10)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Circle())
+                            .shadow(color: .black.opacity(0.2), radius: 2, y: 2)
+                            .padding([.trailing, .top], 10)
+                            .onTapGesture {
+                                withAnimation(.snappy) {
+                                    showInteractiveMapFullscreen = true
+                                }
+                            }
                     }
+                    .overlay(alignment: .topLeading) {
+                        Label(String(format: NSLocalizedString("distance_away_format", comment: ""), activitiesVM.distanceFromUser(for: activity)), systemImage: "mappin.and.ellipse")
+                            .font(.caption)
+                            .foregroundStyle(.white)
+                            .padding(8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(.defaultColourPrimary.opacity(0.9))
+                            )
+                            .padding([.leading, .top], 10)
+                    }
+                    .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 5)
+            } else {
+                RoundedRectangle(cornerRadius: 20)
+                    .frame(height: 150)
+                    .shimmer(.default(for: colourScheme))
             }
         }
-        .overlay(alignment: .topLeading) {
-            if activitiesVM.snapshotImage != nil {
-                Label(String(format: NSLocalizedString("distance_away_format", comment: ""), activitiesVM.distanceFromUser(for: activity)), systemImage: "mappin.and.ellipse")
-                    .font(.caption)
-                    .foregroundStyle(.white)
-                    .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(couleurDeFondDistance.opacity(0.9))
-                    )
-                    .padding([.leading, .top], 10)
-            }
-        }
-        .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 5)
     }
     
     @ViewBuilder
-    private var boutonOuvrirRouteDansMaps: some View {
+    private var buttonOpenInMaps: some View {
         ZStack {
             OpenInMapsButton(
                 showConfirmation: $showRouteConfirmation,
@@ -468,8 +497,8 @@ struct ActivityDetailsContent: View {
     }
     
     @ViewBuilder
-    private var boutonRejoindre: some View {
-        if !hideJoinButton {
+    private var buttonJoin: some View {
+        if !hideJoinButton && activity.finishedStatus == .ongoing && activity.date.end > Date() {
             Button {
                 guard !estNonRejoignable else { return }
                 Task {
@@ -479,7 +508,7 @@ struct ActivityDetailsContent: View {
                         try await activityService.updateParticipants(
                             for: activity.id!,
                             with: utilisateur.uid,
-                            remove: true
+                            remove: false
                         )
                         
                         if activitiesVM.isFavorite(activity) {
@@ -560,9 +589,21 @@ struct ActivityDetailsContent_Previews: PreviewProvider {
             activity: Activity.mockSamples[0],
             isFavourite: .constant(false),
             showInteractiveMapFullscreen: .constant(false),
+            organizerInfo: .constant(ParticipantInfo.mockSamples[0]),
+            participantsInfo: .constant([ParticipantInfo.mockSamples[1]]),
+            isLoadingParticipantsInfo: .constant(false),
             updateNotificationStatus: nil
         )
         .withPreviewDependencies([.activityService, .activityDetailsVM])
-        .environmentObject(AppVM())
+        .environmentObject(AppData())
+    }
+}
+
+extension ParticipantInfo {
+    static var mockSamples: [ParticipantInfo] {
+        return [
+            ParticipantInfo(id: UUID().uuidString, firstname: "Michel", lastname: "Lamothe", image: UIImage(named: "Alexandre")),
+            ParticipantInfo(id: UUID().uuidString, firstname: "Mathias", lastname: "La Rochelle", image: nil),
+        ]
     }
 }

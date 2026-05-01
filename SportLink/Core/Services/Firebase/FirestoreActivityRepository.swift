@@ -8,6 +8,23 @@
 import Foundation
 import FirebaseFirestore
 
+private enum ActivityJoinGuardError: LocalizedError {
+    case notFound
+    case alreadyEnded
+    case full
+    
+    var errorDescription: String? {
+        switch self {
+        case .notFound:
+            return "Activity not found."
+        case .alreadyEnded:
+            return "Activity has already ended."
+        case .full:
+            return "Activity is full."
+        }
+    }
+}
+
 protocol ActivityRepository {
     
     /**
@@ -143,12 +160,59 @@ struct FirestoreActivityRepository: ActivityRepository {
         
         if remove {
             try await requeteSnapshot.updateData([
-                "playerIds": FieldValue.arrayUnion([pid])
-            ])
-        } else {
-            try await requeteSnapshot.updateData([
                 "playerIds": FieldValue.arrayRemove([pid])
             ])
+        } else {
+            let now = Date()
+            
+            // transaction to avoid two users joing at same time
+            // or joining right when activity ends
+            _ = try await Firestore.firestore().runTransaction { transaction, errorPointer in
+                let snapshot: DocumentSnapshot
+                do {
+                    snapshot = try transaction.getDocument(requeteSnapshot)
+                } catch {
+                    errorPointer?.pointee = error as NSError
+                    return nil
+                }
+                
+                guard snapshot.exists else {
+                    errorPointer?.pointee = ActivityJoinGuardError.notFound as NSError
+                    return nil
+                }
+                
+                let dto: ActivityDTO
+                do {
+                    dto = try snapshot.data(as: ActivityDTO.self)
+                } catch {
+                    errorPointer?.pointee = error as NSError
+                    return nil
+                }
+                
+                let activity = dto.toActivity()
+                let isEnded = activity.finishedStatus != .ongoing || activity.date.end <= now
+                if isEnded {
+                    errorPointer?.pointee = ActivityJoinGuardError.alreadyEnded as NSError
+                    return nil
+                }
+                
+                let joinedUser = pid.toUserID
+                let hasRemainingSpots = activity.numberOfPlayers - activity.players.count > 0
+                if activity.status == .full || !hasRemainingSpots {
+                    errorPointer?.pointee = ActivityJoinGuardError.full as NSError
+                    return nil
+                }
+                
+                if activity.players.contains(joinedUser) {
+                    return nil
+                }
+                
+                transaction.updateData([
+                    "playerIds": FieldValue.arrayUnion([pid]),
+                ], forDocument: requeteSnapshot)
+                
+                return nil
+            }
         }
     }
 

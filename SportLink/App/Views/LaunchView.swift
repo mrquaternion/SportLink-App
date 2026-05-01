@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-
 enum AuthenticationState {
     case loading
     case unauthenticated

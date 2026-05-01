@@ -26,10 +26,9 @@ enum BookingsTab: String, CaseIterable {
 }
 
 struct BookingsView: View {
-    
     @EnvironmentObject var activitesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appVM: AppData
     
     @Namespace var line
     
@@ -53,34 +52,32 @@ struct BookingsView: View {
     }
     
     var body: some View {
-        NavigationStack {
-            VStack {
-                HStack(alignment: .center) {
-                    HStack() { }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    
-                    Text("your_activities".localizedFirstCapitalized)
-                        .font(.headline)
-                    
-                    HStack() { }
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .foregroundStyle(.primary)
-                .padding(.horizontal)
-                .padding(.top, 10)
+        VStack {
+            HStack(alignment: .center) {
+                HStack() { }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 
-                BookingsSegmentedViewRepresentable(selectedTab: $appVM.selectedBookingsTab)
-                    .environmentObject(hostingActivitiesVM)
-                    .environmentObject(goingActivitiesVM)
-                    .environmentObject(bookmarkedActivitiesVM)
+                Text("your_activities".localizedFirstCapitalized)
+                    .font(.headline)
+                
+                HStack() { }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .background(.customBackgroundComponent)
-            .navigationDestination(for: ActivityNavigation.self) { navigation in
-                activityDetailView(for: navigation)
-                    .environmentObject(activityService)
-                    .environmentObject(activitesVM)
-                    .environmentObject(appVM)
-            }
+            .foregroundStyle(.primary)
+            .padding(.horizontal)
+            .padding(.top, 10)
+            
+            BookingsSegmentedViewRepresentable(selectedTab: $appVM.selectedBookingsTab)
+                .environmentObject(hostingActivitiesVM)
+                .environmentObject(goingActivitiesVM)
+                .environmentObject(bookmarkedActivitiesVM)
+        }
+        .background(.customBackgroundComponent)
+        .navigationDestination(for: ActivityNavigation.self) { navigation in
+            activityDetailView(for: navigation)
+                .environmentObject(activityService)
+                .environmentObject(activitesVM)
+                .environmentObject(appVM)
         }
     }
     
@@ -182,5 +179,5 @@ struct BookingsView: View {
         session: PreviewDependencies.userSession
     )
     .withPreviewDependencies([.activityDetailsVM])
-    .environmentObject(AppVM())
+    .environmentObject(AppData())
 }

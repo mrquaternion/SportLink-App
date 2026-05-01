@@ -13,7 +13,8 @@ import UniformTypeIdentifiers
 
 struct ParticipantInfo: Identifiable, Hashable, Codable, Transferable {
     let id: String // uid Firestore
-    let name: String
+    let firstname: String
+    let lastname: String
     let image: UIImage?
     
     static func == (lhs: ParticipantInfo, rhs: ParticipantInfo) -> Bool {
@@ -25,21 +26,21 @@ struct ParticipantInfo: Identifiable, Hashable, Codable, Transferable {
     }
     
     private enum CodingKeys: String, CodingKey {
-        case id
-        case name
-        case imageData
+        case id, firstname, lastname, imageData
     }
     
-    init(id: String, name: String, image: UIImage?) {
+    init(id: String, firstname: String, lastname: String, image: UIImage?) {
         self.id = id
-        self.name = name
+        self.firstname = firstname
+        self.lastname = lastname
         self.image = image
     }
     
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(String.self, forKey: .id)
-        self.name = try container.decode(String.self, forKey: .name)
+        self.firstname = try container.decode(String.self, forKey: .firstname)
+        self.lastname = try container.decode(String.self, forKey: .lastname)
         if let data = try container.decodeIfPresent(Data.self, forKey: .imageData) {
             self.image = UIImage(data: data)
         } else {
@@ -50,7 +51,8 @@ struct ParticipantInfo: Identifiable, Hashable, Codable, Transferable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
-        try container.encode(name, forKey: .name)
+        try container.encode(firstname, forKey: .firstname)
+        try container.encode(lastname, forKey: .lastname)
         if let image, let data = image.pngData() {
             try container.encode(data, forKey: .imageData)
         }
@@ -70,6 +72,16 @@ class UserService: ObservableObject {
     static let shared = UserService()
     private let MAX_RECENT_TEAMMATES = 15
     
+    func removeUserFCMToken(for uid: String) async throws {
+        let ref = Firestore.firestore()
+            .collection("users")
+            .document(uid)
+        
+        try await ref.updateData([
+            "fcmToken": FieldValue.delete(),
+        ])
+    }
+    
     func fetchUserAsParticipant(for uid: String) async -> ParticipantInfo? {
         do {
             let ref = Firestore.firestore()
@@ -80,7 +92,8 @@ class UserService: ObservableObject {
             
             guard
                 let data = snapshot.data(),
-                let firstname = data["firstName"] as? String
+                let firstname = data["firstName"] as? String,
+                let lastname = data["lastName"] as? String
             else {
                 return nil
             }
@@ -104,7 +117,8 @@ class UserService: ObservableObject {
             
             return ParticipantInfo(
                 id: uid,
-                name: firstname,
+                firstname: firstname,
+                lastname: lastname,
                 image: photo
             )
         } catch {

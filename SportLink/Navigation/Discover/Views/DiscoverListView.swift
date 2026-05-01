@@ -10,11 +10,21 @@ import SwiftUI
 struct DiscoverListView: View {
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
-    @EnvironmentObject var appVM: AppVM
+    @EnvironmentObject var appData: AppData
+    @EnvironmentObject var session: UserSession
     @EnvironmentObject var vm: DiscoverListVM
     
     @FocusState private var isSearching: Bool
     @State private var showFilterOverlay = false
+    @State private var deepLinkedActivity: Activity?
+
+    private var deepLinkedBinding: Binding<Activity>? {
+        guard deepLinkedActivity != nil else { return nil }
+        return Binding(
+            get: { deepLinkedActivity! },
+            set: { deepLinkedActivity = $0 }
+        )
+    }
     
     private var withDateRange: Bool {
         return vm.filteredStartDate != vm.filteredEndDate
@@ -65,16 +75,48 @@ struct DiscoverListView: View {
                         .contentShape(.rect)
                         .animation(.default, value: showFilterOverlay)
                         .task { vm.startListening() }
+                        .task(id: appData.pendingActivivtyDeepLinkID) {
+                            guard let activityID = appData.pendingActivivtyDeepLinkID else { return }
+                            defer { appData.pendingActivivtyDeepLinkID = nil }
+                            
+                            do {
+                                let (activity, role) = try await vm.verifyExistenceOfActivityIdComingFromDeepLink(
+                                    for: activityID,
+                                    user: session.user
+                                )
+                                deepLinkedActivity = activity
+                                appData.resolvedActivityNavigation = ActivityNavigation(activity: activity, role: role)
+                            } catch {
+                                deepLinkedActivity = nil
+                                appData.resolvedActivityNavigation = nil
+                                print("Deep link failed: \(error)")
+                            }
+                        }
                         .refreshable { await vm.refresh() }
                         .onDisappear { vm.stopListening() }
                         .navigationDestination(for: ActivityNavigation.self) { navigation in
-                            if let binding = vm.bindingActivite(id: navigation.activity.id!) {
+                            if let activityId = navigation.activity.id,
+                               let binding = vm.bindingActivite(id: activityId) {
                                 ActivityDetails(activity: binding)
                                     .environmentObject(activitiesVM)
                                     .environmentObject(activityService)
-                                    .environmentObject(appVM)
+                                    .environmentObject(appData)
                                     .hideEditableButton(!isOrganizer(binding.wrappedValue))
                                     .hideJoinButton(!isAbleToJoin(binding.wrappedValue))
+                            }
+                        }
+                        .navigationDestination(item: $appData.resolvedActivityNavigation) { navigation in
+                            if let binding = deepLinkedBinding {
+                                ActivityDetails(activity: binding)
+                                    .environmentObject(activitiesVM)
+                                    .environmentObject(activityService)
+                                    .environmentObject(appData)
+                                    .hideEditableButton(!isOrganizer(binding.wrappedValue))
+                                    .hideJoinButton(!isAbleToJoin(binding.wrappedValue))
+                                    .onDisappear {
+                                        appData.resolvedActivityNavigation = nil
+                                        deepLinkedActivity = nil
+                                    }
                             }
                         }
                         .onTapGesture {
@@ -176,9 +218,7 @@ struct DiscoverListView: View {
 
 #Preview {
     DiscoverListView()
-        .withPreviewDependencies([.activityDetailsVM])
-        .environmentObject(AppVM())
-        .environmentObject(
-            DiscoverListVM(serviceActivites: PreviewDependencies.activityService)
-        )
+        .withPreviewDependencies([.userSession, .activityDetailsVM])
+        .environmentObject(AppData())
+        .environmentObject(DiscoverListVM(serviceActivites: PreviewDependencies.activityService))
 }

@@ -93,6 +93,8 @@ struct SettingsView: View {
             Button("log_out".localizedFirstCapitalized, role: .destructive) {
                 Task {
                     do {
+                        let authResult = try AuthenticationManager.shared.getAuthenticatedUserResult()
+                        try? await UserService.shared.removeUserFCMToken(for: authResult.uid)
                         try AuthenticationManager.shared.logout()
                         await MainActor.run { onLogout() }
                     } catch {

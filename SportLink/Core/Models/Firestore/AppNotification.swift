@@ -35,7 +35,7 @@ extension AppNotificationDTO {
     func toAppNotification() -> AppNotification {
         var notification = AppNotification(
             userId: self.userId,
-            type: NotificationType(rawValue: self.type) ?? .activityFinishedConfirm_Organizer,
+            type: NotificationType(rawValue: self.type) ?? .activityFinishedConfirmOrganizer,
             activityId: self.activityId,
             status: NotificationStatus(rawValue: self.status) ?? .unread,
             createdAt: (self.createdAt ?? Timestamp()).dateValue()
@@ -49,17 +49,19 @@ extension AppNotificationDTO {
 extension AppNotification {
     var title: String {
         switch type {
-        case .activityFinishedConfirm_Organizer:
+        case .activityFinishedConfirmOrganizer:
             return "review this activity"
         case .activityInvitation:
             return "someone invited you"
+        case .activityParticipantRemoval:
+            return "you got removed from an activity"
         }
     }
     
     static var mockSample: AppNotification {
         var noti = AppNotification(
             userId: "",
-            type: .activityFinishedConfirm_Organizer,
+            type: .activityFinishedConfirmOrganizer,
             activityId: nil,
             status: .unread,
             createdAt: .now
@@ -78,23 +80,28 @@ enum NotificationStatus: String, Codable {
 }
 
 enum NotificationType: String, Codable {
-    case activityFinishedConfirm_Organizer = "ACTIVITY_FINISHED_CONFIRM_ORGANIZER"
+    case activityFinishedConfirmOrganizer = "ACTIVITY_FINISHED_CONFIRM_ORGANIZER"
     case activityInvitation = "ACTIVITY_INVITATION"
+    case activityParticipantRemoval = "ACTIVITY_PARTICIPANT_REMOVAL"
 
     var rowAction: NotificationRowAction {
         switch self {
-        case .activityFinishedConfirm_Organizer:
+        case .activityFinishedConfirmOrganizer:
             return .sheet
         case .activityInvitation:
+            return .activityDetails
+        case .activityParticipantRemoval:
             return .activityDetails
         }
     }
     
     var totalPages: Int {
         switch self {
-        case .activityFinishedConfirm_Organizer:
+        case .activityFinishedConfirmOrganizer:
             return 3
         case .activityInvitation:
+            return 0
+        case .activityParticipantRemoval:
             return 0
         }
     }
@@ -123,7 +130,7 @@ enum NotificationType: String, Codable {
         onClearNoWinner: @escaping () -> Void
     ) -> some View {
         switch self {
-        case .activityFinishedConfirm_Organizer:
+        case .activityFinishedConfirmOrganizer:
             if let activity, !participantInfos.isEmpty {
                 OrganizerConfirmationSheetContent(
                     participantInfos: participantInfos,
@@ -141,6 +148,8 @@ enum NotificationType: String, Codable {
                 EmptyView()
             }
         case .activityInvitation:
+            EmptyView()
+        case .activityParticipantRemoval:
             EmptyView()
         }
     }

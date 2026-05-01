@@ -11,14 +11,18 @@ final class CalendarManager {
     private let store = EKEventStore()
     
     func addToCalendar(for aid: String, title: String, startDate: Date, endDate: Date, location: LocationSnapshot) async {
-        guard let parkAddress = await PoiSearchVM().parkLocalAddress(for: location.parkId)
-        else {
-            print("Couldn't find the park address.")
-            return
+        let parkAddress = await PoiSearchVM().parkLocalAddress(for: location.parkId)
+        let fallbackAddress = location.parkName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "\(location.latitude), \(location.longitude)"
+            : location.parkName
+        let eventLocation = parkAddress ?? fallbackAddress
+
+        if parkAddress == nil {
+            print("Couldn't find the park address. Falling back to park name/coordinates.")
         }
 
         do {
-            try await commitEvent(for: aid, title: title, startDate: startDate, endDate: endDate, location: parkAddress)
+            try await commitEvent(for: aid, title: title, startDate: startDate, endDate: endDate, location: eventLocation)
         } catch CalendarError.permissionDenied {
             print("Permission was denied; thus, no event could be added to the calendar.")
         } catch {
@@ -40,6 +44,7 @@ final class CalendarManager {
         event.endDate = endDate
         event.timeZone = TimeZone(identifier: "America/Montreal")
         event.location = location
+        event.url = URL(string: "sportlink://events/\(aid)")
         event.notes = "Open SportLink to view details / chat."
         event.addAlarm(EKAlarm(relativeOffset: -60 * 60))
         
