@@ -51,7 +51,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNUserNot
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions
-    ) -> Void) {
+        ) -> Void) {
         completionHandler([.banner, .sound, .badge])
     }
 }
@@ -71,14 +71,37 @@ struct SportLinkApp: App {
                 .environmentObject(activityService)
                 .environmentObject(notificationService)
                 .onOpenURL { url in
-                    guard let requestedActivityId = DeepLinksHelper.extractActivityID(from: url) else { return }
-                    appData.openActivityFromDeepLink(requestedActivityId)
+                    guard let route = DeepLinksHelper.route(from: url) else { return }
+                    
+                    switch route {
+                    case .activity(let id):
+                        appData.openActivityFromDeepLink(id)
+                    case .discoverMap:
+                        appData.openMapFromDeepLink()
+                    }
                 }
         }
     }
 }
 
+fileprivate enum DeepLinkRouteType {
+    case activity(id: String)
+    case discoverMap
+}
+
 final class DeepLinksHelper {
+    fileprivate static func route(from url: URL) -> DeepLinkRouteType? {
+        if let activityID = extractActivityID(from: url) {
+            return .activity(id: activityID)
+        }
+        
+        if isDiscoverMapDeepLink(url) {
+            return .discoverMap
+        }
+        
+        return nil
+    }
+    
     static func extractActivityID(from url: URL) -> String? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let scheme = components.scheme?.lowercased() else {
@@ -119,5 +142,19 @@ final class DeepLinksHelper {
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         
         return trimmed.isEmpty ? nil : trimmed
+    }
+    
+    private static func isDiscoverMapDeepLink(_ url: URL) -> Bool {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let scheme = components.scheme?.lowercased() else {
+            return false
+        }
+        
+        if scheme == "sportlink" {
+            return components.host?.lowercased() == "discover"
+                && components.path == "/map"
+        }
+        
+        return false
     }
 }

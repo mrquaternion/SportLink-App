@@ -34,4 +34,12 @@ final class AppData: ObservableObject {
         navigationPath = NavigationPath()
         navigationPath.append(AppRoute.activityDetails(activityID: trimmed))
     }
+    
+    func openMapFromDeepLink() {
+        selectedTab = .discover
+        selectedDiscoverMode = .map
+        navigationPath = NavigationPath()
+        pendingActivivtyDeepLinkID = nil
+        resolvedActivityNavigation = nil
+    }
 }
