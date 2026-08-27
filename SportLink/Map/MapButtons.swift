@@ -46,7 +46,7 @@ struct SportFilterButton: View {
             ZStack {
                 if isPressed {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 4) {
                             ForEach(options, id: \.1) { option in
                                 let (sport, name) = option
                                 
@@ -80,11 +80,11 @@ struct SportFilterButton: View {
                     .overlay(alignment: .trailing) {
                         Button { } label: { Text("") }
                             .buttonStyle(MapFloatingCircularButtonStyle(height: height))
-                        .blendMode(.destinationOut)
+                            .blendMode(.destinationOut)
                     }
                     .compositingGroup()
             }
-    
+            
             HStack {
                 Spacer()
                 Button {
@@ -136,7 +136,7 @@ struct ChangeMapStyleButton: View {
         Button {
             isPressed.toggle()
         } label: {
-            Image(systemName: "square.2.layers.3d")
+            Image(systemName: "square.2.layers.3d.top.filled")
         }
         .buttonStyle(MapFloatingCircularButtonStyle(height: height))
     }
@@ -161,7 +161,7 @@ struct LocateMeButton: View {
             Image(systemName: imageName)
                 .transition(.scale.animation(.easeOut))
         }
-        .safeContentTransition()
+        .contentTransition(.symbolEffect(.replace))
         .buttonStyle(MapFloatingCircularButtonStyle(height: height))
     }
     
@@ -180,15 +180,6 @@ struct LocateMeButton: View {
             return "location.north.line.fill"
         }
         return "location"
-    }
-}
-
-private extension View {
-    func safeContentTransition() -> some View {
-        if #available(iOS 17, *) {
-            return self.contentTransition(.symbolEffect(.replace))
-        }
-        return self
     }
 }
 

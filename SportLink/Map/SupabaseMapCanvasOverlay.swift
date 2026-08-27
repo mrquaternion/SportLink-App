@@ -18,17 +18,16 @@ struct SupabaseMapCanvasOverlay: View {
     let onSearchThisArea: () -> Void
     
     var body: some View {
-        VStack {
+        VStack(spacing: .zero) {
             TimeBar(selectedStartDate: $viewModel.selectedStartDate, selectedEndDate: $viewModel.selectedEndDate)
             searchAndFilterControls(onSearchThisArea: onSearchThisArea)
             Spacer()
-            mapActionButtons
         }
         .padding(.horizontal)
     }
     
     private func searchAndFilterControls(onSearchThisArea: @escaping () -> Void) -> some View {
-        ZStack {
+        ZStack(alignment: .top) {
             SearchThisAreaButton(
                 isLoading: $viewModel.isLoadingParks,
                 height: switchButtonHeight,
@@ -36,25 +35,27 @@ struct SupabaseMapCanvasOverlay: View {
             )
             .offset(y: toggleSportFilterButton ? 60 : 0)
 
-            SportFilterButton(
-                isPressed: $toggleSportFilterButton,
-                selectedSports: $viewModel.selectedSports,
-                height: switchButtonHeight
-            )
+            VStack(alignment: .trailing, spacing: .zero) {
+                SportFilterButton(isPressed: $toggleSportFilterButton, selectedSports: $viewModel.selectedSports, height: switchButtonHeight)
+                // ChangeMapStyleButton(isPressed: $toggleMapStyleSheet, height: switchButtonHeight)
+                LocateMeButton(viewport: $viewModel.viewport, height: switchButtonHeight)
+            }
             .padding(.leading, -16)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
-
-    private var mapActionButtons: some View {
-        HStack {
-            Spacer()
-            VStack {
-                ChangeMapStyleButton(isPressed: $toggleMapStyleSheet, height: switchButtonHeight)
-                LocateMeButton(viewport: $viewModel.viewport, height: switchButtonHeight)
-            }
-        }
-        .padding(.bottom, bottomMargin - 4)
-    }
 }
 
+#Preview {
+    @Previewable @State var toggleSportFilterButton = false
+    @Previewable @State var toggleMapStyleSheet = false
+    
+    SupabaseMapCanvasOverlay(
+        viewModel: SupabaseMapVM(activityService: ActivityService()),
+        toggleSportFilterButton: $toggleSportFilterButton,
+        toggleMapStyleSheet: $toggleMapStyleSheet,
+        bottomMargin: 70,
+        switchButtonHeight: 50,
+        onSearchThisArea: {}
+    )
+}

@@ -5,10 +5,37 @@ import {db} from "./firebase";
 import {
   Activity,
   ActivityResult,
+  GameOutcome,
   Notification,
   NotificationType,
   User,
 } from "./types";
+
+/**
+ * Returns whether the activity has at least one joined player.
+ *
+ * @param {Activity} activity Activity to inspect.
+ * @return {boolean} True when at least one player joined the activity.
+ */
+function hasJoinedParticipants(activity: Activity): boolean {
+  return (activity.playerIds ?? []).length > 0;
+}
+
+/**
+ * Returns whether the confirmed attendee list includes a player.
+ *
+ * @param {Activity} activity Activity to inspect.
+ * @return {boolean} True when at least one non-organizer is confirmed.
+ */
+function hasConfirmedPlayer(activity: Activity): boolean {
+  const confirmedParticipants = activity.confirmedParticipantIds;
+
+  if (!confirmedParticipants) {
+    return hasJoinedParticipants(activity);
+  }
+
+  return confirmedParticipants.some((id) => id !== activity.organizerId);
+}
 
 export const detectFinishedActivities = onSchedule(
   {
@@ -28,6 +55,11 @@ export const detectFinishedActivities = onSchedule(
 
     for (const doc of snapshot.docs) {
       const activity = doc.data() as Activity;
+
+      if (!hasJoinedParticipants(activity)) {
+        batch.update(doc.ref, {finishedStatus: "IS_PROCESSED"});
+        continue;
+      }
 
       batch.update(doc.ref, {finishedStatus: "PENDING_CONFIRMATION"});
 
@@ -141,7 +173,11 @@ export const detectConfirmedNotificationsForOrganizer = onSchedule(
 
       const activity = item.snap.data() as Activity;
       if (activity.finishedStatus !== "IS_PROCESSED") {
-        batch.update(item.ref, {finishedStatus: "HAS_BEEN_CONFIRMED"});
+        const finishedStatus = hasConfirmedPlayer(activity) ?
+          "HAS_BEEN_CONFIRMED" :
+          "IS_PROCESSED";
+
+        batch.update(item.ref, {finishedStatus});
       }
     }
 
@@ -162,10 +198,17 @@ export const detectActivitiesThatHasBeenConfirmedForOrganizer = onSchedule(
 
     for (const doc of snapshot.docs) {
       const activity = doc.data() as Activity;
-      const allParticipants: string[] = [
-        ...activity.playerIds,
-        activity.organizerId,
-      ];
+      if (!hasConfirmedPlayer(activity)) {
+        await doc.ref.update({finishedStatus: "IS_PROCESSED"});
+        continue;
+      }
+
+      const allParticipants = Array.from(new Set(
+        activity.confirmedParticipantIds ?? [
+          ...activity.playerIds,
+          activity.organizerId,
+        ]
+      ));
 
       const activityDuration = computeDurationMinutes(
         activity.date.start,
@@ -195,22 +238,25 @@ export const detectActivitiesThatHasBeenConfirmedForOrganizer = onSchedule(
 
           const updatedStatistics = [...user.statistics];
 
-          let result: ActivityResult;
-          if ((activity.winners ? activity.winners.length : 0) === 0) {
+          const gameOutcome = activity.gameOutcome ??
+            ((activity.winners ? activity.winners.length : 0) === 0 ?
+              GameOutcome.draw : GameOutcome.winner);
+
+          let result: ActivityResult | null = null;
+          if (gameOutcome === GameOutcome.draw) {
             result = ActivityResult.draw;
-          } else {
-            if (activity.winners.includes(uid)) {
-              result = ActivityResult.win;
-            } else {
-              result = ActivityResult.lost;
-            }
+          } else if (gameOutcome === GameOutcome.winner) {
+            result = activity.winners.includes(uid) ?
+              ActivityResult.win : ActivityResult.lost;
           }
 
           if (sportIndex !== -1) {
             const currentStat = updatedStatistics[sportIndex];
 
-            let newTrend = currentStat.trend;
-            newTrend = [...currentStat.trend, result];
+            const newTrend = [...(currentStat.trend ?? [])];
+            if (result !== null) {
+              newTrend.push(result);
+            }
 
             if ((newTrend ? newTrend.length : 0) > 4) {
               newTrend.shift();
@@ -231,7 +277,7 @@ export const detectActivitiesThatHasBeenConfirmedForOrganizer = onSchedule(
               totalGames: 1,
               won: result === ActivityResult.win ? 1 : 0,
               lost: result === ActivityResult.lost ? 1 : 0,
-              trend: [result],
+              trend: result === null ? [] : [result],
             });
           }
 

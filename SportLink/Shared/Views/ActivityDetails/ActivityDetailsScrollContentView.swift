@@ -12,6 +12,8 @@ struct ActivityDetailsScrollContentView: View {
     @Binding var headerOpacity: CGFloat
     @Binding var isFavourite: Bool
     @Binding var showInteractiveMapFullscreen: Bool
+    @Binding var openAddAPhotoView: Bool
+    @Binding var showParticipantsRemovalView: Bool
     @Binding var organizerInfo: ParticipantInfo?
     @Binding var participantsInfo: [ParticipantInfo]
     @Binding var isLoadingParticipantsInfo: Bool
@@ -34,13 +36,18 @@ struct ActivityDetailsScrollContentView: View {
                 )
                 .blur(radius: 3)
                 .overlay(alignment: .bottom) {
-                    Label("no_verified_photo".localizedFirstCapitalized, systemImage: "photo.badge.exclamationmark")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Capsule())
-                        .padding(.bottom, 14)
+                    HStack(spacing: 8) {
+                        Label("no_verified_photo".localizedFirstCapitalized, systemImage: "photo.badge.exclamationmark")
+                            .font(.caption.weight(.semibold))
+
+                        addPhotoButton
+                    }
+                    .padding(.leading, 10)
+                    .padding(.vertical, 6)
+                    .padding(.trailing, 4)
+                    .background(.ultraThinMaterial)
+                    .clipShape(Capsule())
+                    .padding(.bottom, 14)
                 }
             } else {
                 // source: https://github.com/JuniperPhoton/PageView.SwiftUI/blob/main/PageViewSample/PageViewSample/ContentView.swift#L107
@@ -62,12 +69,17 @@ struct ActivityDetailsScrollContentView: View {
                     
                     indicatorView
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    addPhotoButton
+                        .padding(12)
+                }
             }
             
             ActivityDetailsContent(
                 activity: activity,
                 isFavourite: $isFavourite,
                 showInteractiveMapFullscreen: $showInteractiveMapFullscreen,
+                showParticipantsRemovalView: $showParticipantsRemovalView,
                 organizerInfo: $organizerInfo,
                 participantsInfo: $participantsInfo,
                 isLoadingParticipantsInfo: $isLoadingParticipantsInfo,
@@ -105,6 +117,19 @@ struct ActivityDetailsScrollContentView: View {
         .background(.thinMaterial, in: .capsule)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
+
+    private var addPhotoButton: some View {
+        Button {
+            openAddAPhotoView = true
+        } label: {
+            Image(systemName: "camera.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .frame(width: 36, height: 36)
+        }
+        .foregroundStyle(.primary)
+        .glassEffect(.clear, in: .circle)
+        .accessibilityLabel("tap_to_add_a".localizedFirstCapitalized)
+    }
 }
 
 #Preview {
@@ -117,6 +142,8 @@ struct ActivityDetailsScrollContentView: View {
         headerOpacity: $headerOpacity,
         isFavourite: $isFavourite,
         showInteractiveMapFullscreen: $showInteractiveMapFullscreen,
+        openAddAPhotoView: .constant(false),
+        showParticipantsRemovalView: .constant(false),
         organizerInfo: .constant(ParticipantInfo.mockSamples[0]),
         participantsInfo: .constant([ParticipantInfo.mockSamples[1]]),
         isLoadingParticipantsInfo: $isLoadingParticipantsInfo,

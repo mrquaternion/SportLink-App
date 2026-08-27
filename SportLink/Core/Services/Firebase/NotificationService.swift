@@ -54,7 +54,7 @@ class NotificationService: ObservableObject {
                 
                 Task { @MainActor in
                     self.notificationItems = await self.buildNotificationItems(from: notifications)
-                    self.syncAppIconBadgeCount()
+                    await self.syncAppIconBadgeCount()
                     print(notifications)
                 }
             }
@@ -98,21 +98,27 @@ class NotificationService: ObservableObject {
         listener?.remove()
         listener = nil
         notificationItems = []
-        syncAppIconBadgeCount()
+        Task { await syncAppIconBadgeCount() }
     }
 
-    func syncAppIconBadgeCount() {
+    func syncAppIconBadgeCount() async {
         let unreadCount = notificationItems
             .filter { $0.0.status == .unread }
             .count
 
-        UIApplication.shared.applicationIconBadgeNumber = unreadCount
+        let center = UNUserNotificationCenter.current()
+        do {
+            try await center.setBadgeCount(unreadCount)
+        } catch {
+            print("Unable to set the app badge count")
+        }
     }
 }
 
 enum NotificationError: LocalizedError {
     case missingNotificationID
     case missingActivityID
+    case missingGameOutcome
     case activityNotFound(String)
     case invitationAlreadySent
     
@@ -122,6 +128,8 @@ enum NotificationError: LocalizedError {
             return "Notification ID is missing"
         case .missingActivityID:
             return "Activity ID is missing for this notification type"
+        case .missingGameOutcome:
+            return "A game outcome is required before confirming the result"
         case .activityNotFound(let id):
             return "Activity with ID \(id) does not exist"
         case .invitationAlreadySent:

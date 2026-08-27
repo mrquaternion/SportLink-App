@@ -102,6 +102,7 @@ class ActivityDetailsVM: ObservableObject {
                     print("Error updating bookmarkedBy: \(error)")
                 }
             }
+            
             if newState {
                 favorites.insert(aid)
                 if var user = session.user {
@@ -215,7 +216,7 @@ class ActivityDetailsVM: ObservableObject {
         return participantIds.compactMap { participantInfoCache[$0.value] }
     }
     
-    func teammatesImagesAndNames(teammates: [String: Int]) async -> [TeammateProfileData] {
+    func teammatesImagesAndNames(teammates: [String: Int]) async -> [ShortUserProfileDescription] {
         return await userService.fetchTeammates(teammateIds: teammates)
     }
 }

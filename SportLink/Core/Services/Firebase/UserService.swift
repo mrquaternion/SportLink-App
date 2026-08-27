@@ -8,64 +8,6 @@
 import Foundation
 import FirebaseCore
 import FirebaseFirestore
-import SwiftUI
-import UniformTypeIdentifiers
-
-struct ParticipantInfo: Identifiable, Hashable, Codable, Transferable {
-    let id: String // uid Firestore
-    let firstname: String
-    let lastname: String
-    let image: UIImage?
-    
-    static func == (lhs: ParticipantInfo, rhs: ParticipantInfo) -> Bool {
-        lhs.id == rhs.id
-    }
-    
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
-    
-    private enum CodingKeys: String, CodingKey {
-        case id, firstname, lastname, imageData
-    }
-    
-    init(id: String, firstname: String, lastname: String, image: UIImage?) {
-        self.id = id
-        self.firstname = firstname
-        self.lastname = lastname
-        self.image = image
-    }
-    
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = try container.decode(String.self, forKey: .id)
-        self.firstname = try container.decode(String.self, forKey: .firstname)
-        self.lastname = try container.decode(String.self, forKey: .lastname)
-        if let data = try container.decodeIfPresent(Data.self, forKey: .imageData) {
-            self.image = UIImage(data: data)
-        } else {
-            self.image = nil
-        }
-    }
-    
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(id, forKey: .id)
-        try container.encode(firstname, forKey: .firstname)
-        try container.encode(lastname, forKey: .lastname)
-        if let image, let data = image.pngData() {
-            try container.encode(data, forKey: .imageData)
-        }
-    }
-    
-    static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .participantInfo)
-    }
-}
-
-extension UTType {
-    static let participantInfo = UTType(exportedAs: "com.mlr.SportLink")
-}
 
 @MainActor
 class UserService: ObservableObject {
@@ -98,11 +40,11 @@ class UserService: ObservableObject {
                 return nil
             }
             
+            let photoURL = (data["photoUrl"] as? String).flatMap(URL.init(string:))
             var photo: UIImage? = nil
-            if let urlString = data["photoUrl"] as? String,
-               let url = URL(string: urlString) {
+            if let photoURL {
                 do {
-                    let (rawData, _) = try await URLSession.shared.data(from: url)
+                    let (rawData, _) = try await URLSession.shared.data(from: photoURL)
                     photo = UIImage(data: rawData)
                 } catch {
                     if let urlError = error as? URLError, urlError.code == .cancelled {
@@ -119,7 +61,8 @@ class UserService: ObservableObject {
                 id: uid,
                 firstname: firstname,
                 lastname: lastname,
-                image: photo
+                image: photo,
+                imageURL: photoURL
             )
         } catch {
             print("Unable to retrieve this user info: \(uid)")
@@ -127,7 +70,7 @@ class UserService: ObservableObject {
         }
     }
     
-    func fetchUserAsTeammate(for uid: String, nbOfGames: Int) async -> TeammateProfileData? {
+    func fetchUserAsTeammate(for uid: String, nbOfGames: Int) async -> ShortUserProfileDescription? {
         do {
             let ref = Firestore.firestore()
                 .collection("users")
@@ -173,7 +116,7 @@ class UserService: ObservableObject {
                 print("Pas de photoURL pour \(uid)")
             }
             
-            return TeammateProfileData(
+            return ShortUserProfileDescription(
                 id: uid,
                 firstName: firstname,
                 lastName: lastname,
@@ -203,8 +146,8 @@ class UserService: ObservableObject {
         return participants
     }
     
-    func fetchTeammates(teammateIds: [String: Int]) async -> [TeammateProfileData] {
-        var teammates: [TeammateProfileData] = []
+    func fetchTeammates(teammateIds: [String: Int]) async -> [ShortUserProfileDescription] {
+        var teammates: [ShortUserProfileDescription] = []
         
         for (uidString, nbOfGames) in teammateIds {
             print(uidString, nbOfGames)

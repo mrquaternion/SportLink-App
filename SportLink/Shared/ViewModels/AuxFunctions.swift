@@ -51,6 +51,16 @@ func formattedDate(_ date: Date, style: DateFormatStyle) -> String {
     }
 }
 
+func formattedDateExtended(_ date: Date, style: DateFormatStyle) -> String {
+    let time = date.formatted(
+        .dateTime
+            .hour(.defaultDigits(amPM: .abbreviated))
+            .minute(.twoDigits)
+    )
+    
+    return formattedDate(date, style: style) + " at \(time)"
+}
+
 private extension DateFormatter {
     static var appLocale: Locale {
         Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)

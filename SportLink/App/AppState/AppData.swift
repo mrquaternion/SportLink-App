@@ -14,12 +14,12 @@ enum AppRoute: Hashable {
 
 @MainActor
 final class AppData: ObservableObject {
-    @Published var selectedTab: RootTab = .discover // default
-    @Published var selectedBookingsTab: BookingsTab = .hosting
-    @Published var selectedDiscoverMode: DisplayMode = .list
+    @Published var selectedTab: RootTab = .home // default
+    @Published var selectedBookingsTab: BookingsTab = .hosting // default
+    @Published var selectedDiscoverMode: DisplayMode = .list // default
+    @Published var creationMode: CreationMode = .activity // default
     @Published var isCreatePresented = false
     @Published var navigationPath = NavigationPath()
-    
     @Published var pendingActivivtyDeepLinkID: String?
     @Published var resolvedActivityNavigation: ActivityNavigation?
     

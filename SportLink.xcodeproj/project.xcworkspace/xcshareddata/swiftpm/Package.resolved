@@ -1,5 +1,5 @@
 {
-  "originHash" : "60998409fd9df112dec11b53cbe3a5d1405bcdcb7d188638904b90f59212fafd",
+  "originHash" : "5cc0b244145381517e02d396bf1a35b581463a9110526d073e3811befa519dde",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -38,12 +38,30 @@
       }
     },
     {
+      "identity" : "fakery",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/vadymmarkov/Fakery",
+      "state" : {
+        "revision" : "71cb3bf36a808534659d1248780c2bf3c4c4fc91",
+        "version" : "5.1.0"
+      }
+    },
+    {
       "identity" : "firebase-ios-sdk",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/firebase/firebase-ios-sdk",
       "state" : {
         "revision" : "fdc352fabaf5916e7faa1f96ad02b1957e93e5a5",
         "version" : "11.15.0"
+      }
+    },
+    {
+      "identity" : "frameup",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ryanlintott/FrameUp",
+      "state" : {
+        "revision" : "0fccfdc93a01c8555cec86bf2c64caee30c23704",
+        "version" : "0.9.11"
       }
     },
     {
@@ -182,6 +200,15 @@
       }
     },
     {
+      "identity" : "nuke",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/kean/Nuke",
+      "state" : {
+        "revision" : "158366dcdfbda52da33d419ef16ad2d00a609e9e",
+        "version" : "13.1.0"
+      }
+    },
+    {
       "identity" : "pageview.swiftui",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/JuniperPhoton/PageView.SwiftUI.git",
@@ -290,6 +317,15 @@
       }
     },
     {
+      "identity" : "swiftui-introspect",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/siteline/swiftui-introspect.git",
+      "state" : {
+        "revision" : "26986a57e31c813f98262ddb62d4b07d40008535",
+        "version" : "26.0.1"
+      }
+    },
+    {
       "identity" : "turf-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/mapbox/turf-swift.git",
@@ -305,6 +341,15 @@
       "state" : {
         "revision" : "dfd70507def84cb5fb821278448a262c6ff2bbad",
         "version" : "1.9.0"
+      }
+    },
+    {
+      "identity" : "zoomimageviewer",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ryanlintott/ZoomImageViewer",
+      "state" : {
+        "revision" : "ec9fdf61f63f04521697bc98287761c5170d9cd6",
+        "version" : "0.6.4"
       }
     }
   ],

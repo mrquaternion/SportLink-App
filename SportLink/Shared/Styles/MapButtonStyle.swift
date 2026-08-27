@@ -7,6 +7,22 @@
 
 import SwiftUI
 
+enum MapFloatingLayout {
+    /// Extra spacing added around floating material controls by the shared floating style.
+    static let outerPadding: CGFloat = 4
+}
+
+struct MapFloatingRectangularCardModifier: ViewModifier {
+    let height: CGFloat
+    var roundedCornersRadius: CGFloat = 16
+    
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        content
+            .floating(RoundedRectangle(cornerRadius: roundedCornersRadius))
+    }
+}
+
 struct MapFloatingCircularButtonStyle: ButtonStyle {
     let height: CGFloat
     
@@ -46,40 +62,45 @@ struct MapFloatingAdaptiveButtonStyle: ButtonStyle {
 }
 
 struct MapFloatingSportChipButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) var colorScheme
-    
     var isSelected: Bool
     
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
+        let opacity = configuration.isPressed ? 0.8 : 1
+        
         configuration.label
             .padding(.horizontal)
             .padding(.vertical, 2)
             .foregroundColor(isSelected ? .white : .primary)
-            .background(isSelected ? AnyShapeStyle(.defaultColourSecondary) : AnyShapeStyle(.regularMaterial))
-            .clipShape(Capsule())
-            .shadow(radius: 1.4, y: 0.7)
+            .floating(
+                Capsule(),
+                background: isSelected ? AnyShapeStyle(.defaultColourSecondary) : AnyShapeStyle(.regularMaterial)
+            )
+            .animation(.easeIn, value: opacity)
+            .opacity(opacity)
     }
 }
 
-struct FloatingStyle <S: Shape>: ViewModifier {
+struct FloatingStyle<S: Shape>: ViewModifier {
     var shape: S
+    var background: AnyShapeStyle = AnyShapeStyle(.regularMaterial)
+    
     func body(content: Content) -> some View {
         content
-            .regularMaterialBackground()
-            .clipShape(shape)
-            .shadow(radius: 1.4, y: 0.7)
-            .padding(5)
+            .floatingBackground(shape, background: background)
     }
 }
 
 private extension View {
     @ViewBuilder
-    func regularMaterialBackground() -> some View {
-        self.background(.regularMaterial)
+    func floatingBackground<S: Shape>(_ shape: S, background: AnyShapeStyle) -> some View {
+        self
+            .background(background, in: shape)
+            .clipShape(shape)
+            .padding(MapFloatingLayout.outerPadding)
     }
     
-    func floating<S>(_ shape: S) -> some View where S: Shape {
-        modifier(FloatingStyle(shape: shape))
+    func floating<S>(_ shape: S, background: AnyShapeStyle = AnyShapeStyle(.regularMaterial)) -> some View where S: Shape {
+        modifier(FloatingStyle(shape: shape, background: background))
     }
 }

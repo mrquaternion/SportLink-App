@@ -16,12 +16,17 @@
 		625EF44E2F13DAEE0035E5F2 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 625EF44D2F13DAEE0035E5F2 /* GoogleSignInSwift */; };
 		626E653F2F9BC90300944714 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 626E653E2F9BC90300944714 /* FirebaseMessaging */; };
 		626E72842F2F028600CA3B03 /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 626E72832F2F028600CA3B03 /* Algorithms */; };
+		627B8331302EBE1500C28B1C /* NukeUI in Frameworks */ = {isa = PBXBuildFile; productRef = 627B8330302EBE1500C28B1C /* NukeUI */; };
+		62882E403030F4F300F79FF1 /* Fakery in Frameworks */ = {isa = PBXBuildFile; productRef = 62882E3F3030F4F300F79FF1 /* Fakery */; };
+		6288379D303375B200F79FF1 /* ZoomImageViewer in Frameworks */ = {isa = PBXBuildFile; productRef = 6288379C303375B200F79FF1 /* ZoomImageViewer */; };
+		62883B123033779F00F79FF1 /* FrameUp in Frameworks */ = {isa = PBXBuildFile; productRef = 62883B113033779F00F79FF1 /* FrameUp */; };
 		628E053E2DED1EF700FBED91 /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 628E053D2DED1EF700FBED91 /* FirebaseAnalyticsWithoutAdIdSupport */; };
 		628E05402DED1EF700FBED91 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 628E053F2DED1EF700FBED91 /* FirebaseAuth */; };
 		628E05422DED1EF700FBED91 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 628E05412DED1EF700FBED91 /* FirebaseFirestore */; };
 		628E05442DED1EF700FBED91 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 628E05432DED1EF700FBED91 /* FirebaseStorage */; };
 		62AC84672F66388500C02539 /* MapboxMaps in Frameworks */ = {isa = PBXBuildFile; productRef = 62AC84662F66388500C02539 /* MapboxMaps */; };
 		62BC96FD2EBA411C005D0C54 /* SportLink App Icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 62BC96FC2EBA411C005D0C54 /* SportLink App Icon.icon */; };
+		62CAB3A3302BC332008F271B /* SwiftUIIntrospect in Frameworks */ = {isa = PBXBuildFile; productRef = 62CAB3A2302BC332008F271B /* SwiftUIIntrospect */; };
 		62CE0B792F576D3A000F4CED /* PageView in Frameworks */ = {isa = PBXBuildFile; productRef = 62CE0B782F576D3A000F4CED /* PageView */; };
 /* End PBXBuildFile section */
 
@@ -78,11 +83,16 @@
 			files = (
 				625AF7022F755B6E000704DE /* PostgREST in Frameworks */,
 				625EF44E2F13DAEE0035E5F2 /* GoogleSignInSwift in Frameworks */,
+				62882E403030F4F300F79FF1 /* Fakery in Frameworks */,
 				625EF44C2F13DAEE0035E5F2 /* GoogleSignIn in Frameworks */,
 				628E053E2DED1EF700FBED91 /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */,
 				62CE0B792F576D3A000F4CED /* PageView in Frameworks */,
 				628E05442DED1EF700FBED91 /* FirebaseStorage in Frameworks */,
+				62883B123033779F00F79FF1 /* FrameUp in Frameworks */,
+				6288379D303375B200F79FF1 /* ZoomImageViewer in Frameworks */,
 				628E05402DED1EF700FBED91 /* FirebaseAuth in Frameworks */,
+				627B8331302EBE1500C28B1C /* NukeUI in Frameworks */,
+				62CAB3A3302BC332008F271B /* SwiftUIIntrospect in Frameworks */,
 				626E72842F2F028600CA3B03 /* Algorithms in Frameworks */,
 				6241118E2F27B3EE00FEE8E4 /* JXSegmentedView in Frameworks */,
 				628E05422DED1EF700FBED91 /* FirebaseFirestore in Frameworks */,
@@ -174,6 +184,11 @@
 				625AF7032F755B6E000704DE /* Supabase */,
 				620C48442F7609F000DB126D /* ActivityIndicatorView */,
 				626E653E2F9BC90300944714 /* FirebaseMessaging */,
+				62CAB3A2302BC332008F271B /* SwiftUIIntrospect */,
+				627B8330302EBE1500C28B1C /* NukeUI */,
+				62882E3F3030F4F300F79FF1 /* Fakery */,
+				6288379C303375B200F79FF1 /* ZoomImageViewer */,
+				62883B113033779F00F79FF1 /* FrameUp */,
 			);
 			productName = SportLink;
 			productReference = 628E05102DED1B7600FBED91 /* SportLink.app */;
@@ -249,6 +264,8 @@
 				en,
 				Base,
 				fr,
+				es,
+				de,
 			);
 			mainGroup = 628E05072DED1B7600FBED91;
 			minimizedProjectReferenceProxies = 1;
@@ -262,6 +279,11 @@
 				62AC84652F66388500C02539 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */,
 				625AF7002F755B6E000704DE /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				620C48432F7609F000DB126D /* XCRemoteSwiftPackageReference "ActivityIndicatorView" */,
+				62CAB3A1302BC332008F271B /* XCRemoteSwiftPackageReference "swiftui-introspect" */,
+				627B832F302EBE1500C28B1C /* XCRemoteSwiftPackageReference "Nuke" */,
+				62882E3E3030F4F300F79FF1 /* XCRemoteSwiftPackageReference "Fakery" */,
+				6288379B303375B200F79FF1 /* XCRemoteSwiftPackageReference "ZoomImageViewer" */,
+				62883B103033779F00F79FF1 /* XCRemoteSwiftPackageReference "FrameUp" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 628E05112DED1B7600FBED91 /* Products */;
@@ -465,7 +487,7 @@
 				CODE_SIGN_ENTITLEMENTS = SportLink/SportLinkDebug.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = LLT44AL679;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -474,18 +496,19 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 				INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription = "SportLink adds activities to your calendar.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "SportLink needs camera access so you can take and share activity photos.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Need to know your location for better spatial recognition.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location helps us find nearby sports activities and players.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.1;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mlr.SportLink;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -507,7 +530,7 @@
 				CODE_SIGN_ENTITLEMENTS = SportLink/SportLinkRelease.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = LLT44AL679;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -516,18 +539,19 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 				INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription = "SportLink adds activities to your calendar.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "SportLink needs camera access so you can take and share activity photos.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Need to know your location for better spatial recognition.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location helps us find nearby sports activities and players.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.1;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mlr.SportLink;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -699,6 +723,38 @@
 				minimumVersion = 1.2.1;
 			};
 		};
+		627B832F302EBE1500C28B1C /* XCRemoteSwiftPackageReference "Nuke" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/kean/Nuke";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.1.0;
+			};
+		};
+		62882E3E3030F4F300F79FF1 /* XCRemoteSwiftPackageReference "Fakery" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/vadymmarkov/Fakery";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.1.0;
+			};
+		};
+		6288379B303375B200F79FF1 /* XCRemoteSwiftPackageReference "ZoomImageViewer" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ryanlintott/ZoomImageViewer";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.6.4;
+			};
+		};
+		62883B103033779F00F79FF1 /* XCRemoteSwiftPackageReference "FrameUp" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ryanlintott/FrameUp";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.11;
+			};
+		};
 		628E053C2DED1EF700FBED91 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
@@ -713,6 +769,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 11.0.0;
+			};
+		};
+		62CAB3A1302BC332008F271B /* XCRemoteSwiftPackageReference "swiftui-introspect" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/siteline/swiftui-introspect.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 26.0.1;
 			};
 		};
 		62CE0B772F576D3A000F4CED /* XCRemoteSwiftPackageReference "PageView.SwiftUI" */ = {
@@ -771,6 +835,26 @@
 			package = 626E72822F2F028600CA3B03 /* XCRemoteSwiftPackageReference "swift-algorithms" */;
 			productName = Algorithms;
 		};
+		627B8330302EBE1500C28B1C /* NukeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 627B832F302EBE1500C28B1C /* XCRemoteSwiftPackageReference "Nuke" */;
+			productName = NukeUI;
+		};
+		62882E3F3030F4F300F79FF1 /* Fakery */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 62882E3E3030F4F300F79FF1 /* XCRemoteSwiftPackageReference "Fakery" */;
+			productName = Fakery;
+		};
+		6288379C303375B200F79FF1 /* ZoomImageViewer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6288379B303375B200F79FF1 /* XCRemoteSwiftPackageReference "ZoomImageViewer" */;
+			productName = ZoomImageViewer;
+		};
+		62883B113033779F00F79FF1 /* FrameUp */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 62883B103033779F00F79FF1 /* XCRemoteSwiftPackageReference "FrameUp" */;
+			productName = FrameUp;
+		};
 		628E053D2DED1EF700FBED91 /* FirebaseAnalyticsWithoutAdIdSupport */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 628E053C2DED1EF700FBED91 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
@@ -795,6 +879,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 62AC84652F66388500C02539 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */;
 			productName = MapboxMaps;
+		};
+		62CAB3A2302BC332008F271B /* SwiftUIIntrospect */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 62CAB3A1302BC332008F271B /* XCRemoteSwiftPackageReference "swiftui-introspect" */;
+			productName = SwiftUIIntrospect;
 		};
 		62CE0B782F576D3A000F4CED /* PageView */ = {
 			isa = XCSwiftPackageProductDependency;

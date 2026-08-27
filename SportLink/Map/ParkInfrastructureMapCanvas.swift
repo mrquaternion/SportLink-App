@@ -23,8 +23,10 @@ struct ParkInfrastructureMapCanvas<Overlay: View>: View {
     let annotationSize: CGFloat
     let triangleYOffset: CGFloat
     let mapStyle: MapStyle
+    let lightPreset: StandardLightPreset?
     let ornamentOptions: OrnamentOptions
     let suspendParkDeselectionWhileInfrastructureSelected: Bool
+    let interestSnapshot: ActivityInterestSnapshot?
 
     let parkEventCount: (SupabasePark) -> Int
     let infrastructureEventCount: (SupabaseInfrastructure) -> Int
@@ -123,6 +125,21 @@ struct ParkInfrastructureMapCanvas<Overlay: View>: View {
                             ViewAnnotationAnchorConfig(anchor: .bottom, offsetY: triangleYOffset / 2)
                         ])
                     }
+                    
+                    if let interestSnapshot {
+                        PointAnnotation(coordinate: interestSnapshot.center)
+                            .image(.init(image: UIImage(named: "center-pin")!, name: "center-pin"))
+                            .iconAnchor(.bottom)
+                        
+                        PolygonAnnotation(
+                            polygon: Polygon(
+                                center: interestSnapshot.center,
+                                radius: LocationDistance(interestSnapshot.radius * 1000),
+                                vertices: 100
+                            )
+                        )
+                        .fillColor(UIColor.gray.withAlphaComponent(0.2))
+                    }
                 }
                 .mapStyle(mapStyle)
                 .locationDataModel(locationModel)
@@ -132,7 +149,7 @@ struct ParkInfrastructureMapCanvas<Overlay: View>: View {
                 }
                 .onStyleLoaded { _ in
                     guard let mapboxMap = reader.map else { return }
-                    applyVirginBasemap(mapboxMap: mapboxMap)
+                    applyVirginBasemap(mapboxMap: mapboxMap, lightPreset: lightPreset)
                     removeUnwantedLayers(mapboxMap: mapboxMap)
                 }
                 .onMapIdle { _ in
@@ -147,6 +164,10 @@ struct ParkInfrastructureMapCanvas<Overlay: View>: View {
                     if onMapIdleShouldDeselectPark(currentBounds) {
                         selectedInfrastructure = nil
                     }
+                }
+                .onChange(of: lightPreset) { _, lightPreset in
+                    guard let mapboxMap = reader.map else { return }
+                    applyVirginBasemap(mapboxMap: mapboxMap, lightPreset: lightPreset)
                 }
                 .ignoresSafeArea()
                 .overlay { overlayContent(searchThisArea) }
@@ -230,8 +251,10 @@ extension ParkInfrastructureMapCanvas where Overlay == EmptyView {
         annotationSize: CGFloat,
         triangleYOffset: CGFloat,
         mapStyle: MapStyle,
+        lightPreset: StandardLightPreset? = nil,
         ornamentOptions: OrnamentOptions,
         suspendParkDeselectionWhileInfrastructureSelected: Bool,
+        interestSnapshot: ActivityInterestSnapshot? = nil,
         parkEventCount: @escaping (SupabasePark) -> Int,
         infrastructureEventCount: @escaping (SupabaseInfrastructure) -> Int,
         parkMatchesSelectedSports: @escaping (SupabasePark) -> Bool,
@@ -256,8 +279,10 @@ extension ParkInfrastructureMapCanvas where Overlay == EmptyView {
             annotationSize: annotationSize,
             triangleYOffset: triangleYOffset,
             mapStyle: mapStyle,
+            lightPreset: lightPreset,
             ornamentOptions: ornamentOptions,
             suspendParkDeselectionWhileInfrastructureSelected: suspendParkDeselectionWhileInfrastructureSelected,
+            interestSnapshot: interestSnapshot,
             parkEventCount: parkEventCount,
             infrastructureEventCount: infrastructureEventCount,
             parkMatchesSelectedSports: parkMatchesSelectedSports,

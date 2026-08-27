@@ -11,6 +11,35 @@ import FirebaseAuth
 import FirebaseMessaging
 import UserNotifications
 
+final class ActiveChatTracker: @unchecked Sendable {
+    static let shared = ActiveChatTracker()
+    
+    private let lock = NSLock()
+    private var activityID: String?
+    
+    private init() { }
+    
+    func setActiveChat(_ activityID: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.activityID = activityID
+    }
+    
+    func clearActiveChat(ifMatching activityID: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        if self.activityID == activityID {
+            self.activityID = nil
+        }
+    }
+    
+    func isActiveChat(_ activityID: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return self.activityID == activityID
+    }
+}
+
 class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         FirebaseApp.configure()
@@ -52,6 +81,17 @@ class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNUserNot
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions
         ) -> Void) {
+        let userInfo = notification.request.content.userInfo
+        let notificationType = userInfo["type"] as? String
+        let activityID = userInfo["activityId"] as? String
+        
+        if notificationType == "CHAT_MESSAGE",
+           let activityID,
+           ActiveChatTracker.shared.isActiveChat(activityID) {
+            completionHandler([])
+            return
+        }
+        
         completionHandler([.banner, .sound, .badge])
     }
 }

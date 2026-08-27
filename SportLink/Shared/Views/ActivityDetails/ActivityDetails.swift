@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MapKit
+import FirebaseFirestore
 
 struct ActivityDetails: View {
     @Environment(\.dismiss) var dismiss
@@ -16,13 +17,11 @@ struct ActivityDetails: View {
     @EnvironmentObject var activityService: ActivityService
 
     @State private var headerOpacity: CGFloat = 0
-    @State private var showSettingsDialog = false
-    @State private var confirmDeletion = false
     @State private var showEditView = false
+    @State private var confirmDeletion = false
     @State private var showParticipantsRemovalView = false
     @State private var showInteractiveMapFullscreen = false
     @State private var isFavourite = false // Temporairy variable
-    @State private var refreshID = UUID()
     @State private var infrastructureAssets = [InfrastructureImageAsset]()
     
     @State private var openAddAPhotoView = false
@@ -30,6 +29,8 @@ struct ActivityDetails: View {
     @State private var organizerInfo: ParticipantInfo?
     @State private var participantsInfo: [ParticipantInfo] = []
     @State private var isLoadingParticipantsInfo = true
+    @State private var activityListener: ListenerRegistration?
+    @State private var listenedActivityID: String?
     
     @Binding var activity: Activity
     var updateNotificationStatus: (() -> Void)? = nil
@@ -57,45 +58,51 @@ struct ActivityDetails: View {
             /// Interactive map
             if showInteractiveMapFullscreen {
                 ActivityDetailsInteractiveMapFullscreen(showInteractiveMapFullscreen: $showInteractiveMapFullscreen, activity: activity, activitiesVM: activitiesVM)
-                    .transition(.opacity)
+                    .animation(.snappy, value: showInteractiveMapFullscreen)
+                    .transition(.blurReplace)
                     .zIndex(1)
             }
             
             /// Activity details
-            ZStack {
+            ActivityDetailsScrollContentView(
+                headerOpacity: $headerOpacity,
+                isFavourite: $isFavourite,
+                showInteractiveMapFullscreen: $showInteractiveMapFullscreen,
+                openAddAPhotoView: $openAddAPhotoView,
+                showParticipantsRemovalView: $showParticipantsRemovalView,
+                organizerInfo: $organizerInfo,
+                participantsInfo: $participantsInfo,
+                isLoadingParticipantsInfo: $isLoadingParticipantsInfo,
+                isPlaceholderHeader: isPlaceholderHeader,
+                firstHeaderAsset: firstHeaderAsset,
+                infrastructureAssets: infrastructureAssets,
+                activity: activity,
+                updateNotificationStatus: updateNotificationStatus
+            )
+            .ignoresSafeArea()
+            .sheet(isPresented: $showParticipantsRemovalView) {
+                NavigationStack {
+                    ParticipantsRemovalSheetView(
+                        participants: $participantsInfo,
+                        removePlayer: { playerID in
+                            await activitiesVM.removePlayerFromActivity(
+                                activityId: activity.id,
+                                playerId: playerID
+                            )
+                        }
+                    )
+                }
+            }
+            .fullScreenCover(isPresented: $openAddAPhotoView) {
+                AddAPhotoView(location: activity.location)
+            }
+            .safeAreaBar(edge: .top) {
                 ActivityDetailsNavigationBar(
-                    headerOpacity: $headerOpacity,
                     activity: $activity,
-                    refreshID: $refreshID,
-                    participantsInfo: $participantsInfo,
-                    openAddAPhotoView: $openAddAPhotoView,
+                    isFavourite: $isFavourite,
                     showEditView: $showEditView,
-                    showParticipantsRemovalView: $showParticipantsRemovalView,
-                    removePlayer: { playerId in
-                        await activitiesVM.removePlayerFromActivity(
-                            activityId: activity.id,
-                            playerId: playerId
-                        )
-                    },
-                    afterTapOptions: { showSettingsDialog = true },
                     closeDetails: { dismiss() }
                 )
-                
-                ActivityDetailsScrollContentView(
-                    headerOpacity: $headerOpacity,
-                    isFavourite: $isFavourite,
-                    showInteractiveMapFullscreen: $showInteractiveMapFullscreen,
-                    organizerInfo: $organizerInfo,
-                    participantsInfo: $participantsInfo,
-                    isLoadingParticipantsInfo: $isLoadingParticipantsInfo,
-                    isPlaceholderHeader: isPlaceholderHeader,
-                    firstHeaderAsset: firstHeaderAsset,
-                    infrastructureAssets: infrastructureAssets,
-                    activity: activity,
-                    updateNotificationStatus: updateNotificationStatus
-                )
-                .id(refreshID)
-                .ignoresSafeArea()
             }
             .background(.customBackgroundSecond)
             .task {
@@ -115,15 +122,6 @@ struct ActivityDetails: View {
                 participantsInfo = await fetchedParticipants
                 isLoadingParticipantsInfo = false
             }
-            .confirmationDialog("settings_2".localizedFirstCapitalized, isPresented: $showSettingsDialog, titleVisibility: .visible) {
-                Button("edit_activity".localizedFirstCapitalized) { showEditView = true }
-                Button("remove_participants".localizedFirstCapitalized) { showParticipantsRemovalView = true }
-                Button("delete_activity".localizedFirstCapitalized, role: .destructive) { confirmDeletion = true }
-                Button("cancel_2".localizedFirstCapitalized, role: .cancel) { }
-            }
-            .onChange(of: activity) { _, _ in
-                refreshID = UUID()
-            }
             .alert("delete_this_activity".localizedFirstCapitalized, isPresented: $confirmDeletion) {
                 Button("delete".localizedFirstCapitalized, role: .destructive) {
                     Task {
@@ -139,6 +137,64 @@ struct ActivityDetails: View {
         }
         .navigationBarBackButtonHidden(true)
         .navigationBarHidden(true)
+        .onAppear {
+            startActivityListenerIfNeeded()
+        }
+        .onChange(of: activity.id) { _, _ in
+            startActivityListenerIfNeeded()
+        }
+        .onDisappear {
+            if !showEditView && !openAddAPhotoView {
+                stopActivityListener()
+            }
+        }
+        .fullScreenCover(isPresented: $showEditView) {
+            EditActivityView(
+                activity: activity,
+                confirmDeletion: $confirmDeletion,
+                onSaved: { savedActivity in
+                    activity = savedActivity
+                }
+            )
+        }
+    }
+
+    private func startActivityListenerIfNeeded() {
+        guard let activityID = activity.id else { return }
+        guard listenedActivityID != activityID else { return }
+
+        stopActivityListener()
+        listenedActivityID = activityID
+        activityListener = Firestore.firestore()
+            .collection("activities")
+            .document(activityID)
+            .addSnapshotListener { snapshot, error in
+                if let error {
+                    print("Activity details listener error: \(error)")
+                    return
+                }
+
+                guard let snapshot, snapshot.exists else { return }
+
+                do {
+                    let dto = try snapshot.data(as: ActivityDTO.self)
+                    var updatedActivity = dto.toActivity()
+                    updatedActivity.id = snapshot.documentID
+
+                    Task { @MainActor in
+                        guard activity.id == updatedActivity.id else { return }
+                        activity = updatedActivity
+                    }
+                } catch {
+                    print("Activity details listener mapping error: \(error)")
+                }
+            }
+    }
+
+    private func stopActivityListener() {
+        activityListener?.remove()
+        activityListener = nil
+        listenedActivityID = nil
     }
 
 }
@@ -164,8 +220,8 @@ struct ActivityDetails_Previews: PreviewProvider {
     private static func previewContent() -> some View {
         ActivityDetails(activity: .constant(Activity.mockSamples[0]))
             .withPreviewDependencies()
-            .environmentObject(HostingActivitiesVM(serviceActivites: PreviewDependencies.activityService))
-            .environmentObject(GoingActivitiesVM(serviceActivites: PreviewDependencies.activityService))
+            .environmentObject(HostingActivitiesVM(activityService: PreviewDependencies.activityService))
+            .environmentObject(GoingActivitiesVM(activityService: PreviewDependencies.activityService))
             .environmentObject(
                 BookmarkedActivitiesVM(
                     activityService: PreviewDependencies.activityService,

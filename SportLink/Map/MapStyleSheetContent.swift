@@ -11,13 +11,19 @@ import MapboxMaps
 enum MapboxMapStyle: CaseIterable, Hashable {
     case standard
     case satellite
+
+    func lightPreset(for colorScheme: ColorScheme) -> StandardLightPreset {
+        colorScheme == .light ? .day : .dusk
+    }
     
-    var configuration: MapStyle {
+    func configuration(for colorScheme: ColorScheme) -> MapStyle {
+        let lightPreset = lightPreset(for: colorScheme)
+        
         switch self {
         case .standard:
-            return .outdoors
+            return .standard(lightPreset: lightPreset)
         case .satellite:
-            return .standardSatellite
+            return .standardSatellite(lightPreset: lightPreset)
         }
     }
     
@@ -58,7 +64,7 @@ struct MapStyleSheetContent: View {
             HStack(spacing: 0) {
                 ForEach(MapboxMapStyle.allCases, id: \.self) { style in
                     Button {
-                        settings.mapStyle = style.configuration
+                        settings.mapStyle = style
                         isMapStyleButtonPressed = false
                     } label: {
                         VStack {
@@ -86,6 +92,6 @@ struct MapStyleSheetContent: View {
     }
     
     private func isMapStyle(_ style: MapboxMapStyle) -> Bool {
-        return style.configuration == settings.mapStyle
+        return style == settings.mapStyle
     }
 }

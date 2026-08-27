@@ -34,11 +34,14 @@ class UserSession: ObservableObject {
     @Published var user: User? = nil
     @Published var activities: [Activity] = []
     @Published var bestStats: UserBestStats?
-    @Published var teammatesInfo: [TeammateProfileData] = []
+    @Published var teammatesInfo: [ShortUserProfileDescription] = []
+    @Published var activityInterests: [ActivityInterest] = []
+    @Published var joinedActivityInterests: [ActivityInterest] = []
     @Published private(set) var isReady: Bool = false
     
     private var activitiesListener: ListenerRegistration?
     private var userListener: ListenerRegistration?
+    private var activityInterestsListener: ListenerRegistration?
     
     private let midnightTimestamp: Timestamp
     private var allActivities: [Activity] = []
@@ -55,6 +58,7 @@ class UserSession: ObservableObject {
     deinit {
         activitiesListener?.remove()
         userListener?.remove()
+        activityInterestsListener?.remove()
     }
     
     func start() {
@@ -63,6 +67,7 @@ class UserSession: ObservableObject {
         
         listenForUser()
         listenForActivities()
+        listenForActivityInterests()
     }
     
     private static func createMidnightTimestamp() -> Timestamp {
@@ -106,16 +111,16 @@ class UserSession: ObservableObject {
                 userObj.id = authenticatedUser.uid
                 self.user = userObj
                 
-                Task { [weak self] in
-                    guard let self else { return }
-                    if userObj.recentTeammates.isEmpty {
-                        self.teammatesInfo = []
-                        return
-                    }
-                    self.teammatesInfo = await self.userService.fetchTeammates(
-                        teammateIds: userObj.recentTeammates
-                    )
-                }
+                if userObj.recentTeammates.isEmpty {
+                      teammatesInfo = []
+                  } else {
+                      Task { [weak self] in
+                          guard let self else { return }
+                          teammatesInfo = await userService.fetchTeammates(
+                              teammateIds: userObj.recentTeammates
+                          )
+                      }
+                  }
                 
                 // An empty URL means the profile photo was removed.
                 if picture.isEmpty {
@@ -440,6 +445,87 @@ extension UserSession {
         } catch {
             print("Could not load the associated JSON for sport levels rules.")
             return
+        }
+    }
+}
+
+// MARK: Functions for everything related to Activity Interests
+extension UserSession {
+    func joinActivityInterest(for interestId: String?) async throws {
+        guard let interestId else { return }
+        
+        let uid = try AuthenticationManager.shared
+              .getAuthenticatedUserResult()
+              .uid
+            
+        try await Firestore.firestore()
+            .collection("activity_interests")
+            .document(interestId)
+            .updateData([
+                "participants": FieldValue.arrayUnion([uid])
+            ])
+    }
+    
+    private func listenForActivityInterests() {
+        do {
+            let authenticatedUser = try AuthenticationManager.shared.getAuthenticatedUserResult()
+            let uid = authenticatedUser.uid
+            
+            activityInterestsListener?.remove()
+            
+            activityInterestsListener = Firestore.firestore()
+                .collection("activity_interests")
+                .addSnapshotListener { [weak self] snapshot, error in
+                    guard let self = self else { return }
+                    
+                    if let error {
+                        print("Activity interests listener error: \(error)")
+                        return
+                    }
+                    
+                    let dtos: [ActivityInterestDTO] = snapshot?.documents.compactMap { document in
+                        do {
+                            return try document.data(as: ActivityInterestDTO.self)
+                        } catch {
+                            print("Unable to decode \(document.documentID): \(error)")
+                            return nil
+                        }
+                    } ?? []
+                    
+                    // prepare user data, cleaned as ParticipantInfo
+                    Task { [weak self] in
+                        guard let self else { return }
+                        
+                        var interests: [ActivityInterest] = []
+                        
+                        for dto in dtos {
+                            var participantsInfo: [ParticipantInfo] = []
+                            
+                            for participantId in dto.participants {
+                                if let participantInfo = await userService.fetchUserAsParticipant(for: participantId) {
+                                    participantsInfo.append(participantInfo)
+                                }
+                            }
+                            
+                            interests.append(
+                                ActivityInterest(
+                                    id: dto.id,
+                                    sportOfInterest: dto.sportOfInterest,
+                                    participants: participantsInfo,
+                                    creator: dto.creator,
+                                    area: dto.area
+                                )
+                            )
+                        }
+                        
+                        activityInterests = interests.filter { !$0.participants.map(\.id).contains(uid) }
+                        print("Interests: \(activityInterests)")
+                        joinedActivityInterests = interests.filter { $0.participants.map(\.id).contains(uid) }
+                    }
+                }
+        } catch {
+            print("Unable to start activity interests listener: \(error)")
+            activityInterests = []
         }
     }
 }

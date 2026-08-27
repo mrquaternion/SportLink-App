@@ -55,6 +55,8 @@ extension AppNotification {
             return "someone invited you"
         case .activityParticipantRemoval:
             return "you got removed from an activity"
+        case .activityCreationFromInterest:
+            return "new activity from one of your interests"
         }
     }
     
@@ -83,6 +85,7 @@ enum NotificationType: String, Codable {
     case activityFinishedConfirmOrganizer = "ACTIVITY_FINISHED_CONFIRM_ORGANIZER"
     case activityInvitation = "ACTIVITY_INVITATION"
     case activityParticipantRemoval = "ACTIVITY_PARTICIPANT_REMOVAL"
+    case activityCreationFromInterest = "ACTIVITY_CREATION_FROM_INTEREST"
 
     var rowAction: NotificationRowAction {
         switch self {
@@ -91,6 +94,8 @@ enum NotificationType: String, Codable {
         case .activityInvitation:
             return .activityDetails
         case .activityParticipantRemoval:
+            return .activityDetails
+        case .activityCreationFromInterest:
             return .activityDetails
         }
     }
@@ -102,6 +107,8 @@ enum NotificationType: String, Codable {
         case .activityInvitation:
             return 0
         case .activityParticipantRemoval:
+            return 0
+        case .activityCreationFromInterest:
             return 0
         }
     }
@@ -124,10 +131,7 @@ enum NotificationType: String, Codable {
         pageIndex: Int,
         winners: Binding<[ParticipantInfo]>,
         losers: Binding<[ParticipantInfo]>,
-        hasNoWinner: Binding<Bool>,
-        noWinnerReason: Binding<NoWinnerReason?>,
-        onSelectNoWinner: @escaping (NoWinnerReason) -> Void,
-        onClearNoWinner: @escaping () -> Void
+        gameOutcome: Binding<GameOutcome?>
     ) -> some View {
         switch self {
         case .activityFinishedConfirmOrganizer:
@@ -137,12 +141,9 @@ enum NotificationType: String, Codable {
                     selectedIDs: selectedIDs,
                     activity: activity,
                     pageIndex: pageIndex,
-                    onSelectNoWinner: onSelectNoWinner,
-                    onClearNoWinner: onClearNoWinner,
                     winners: winners,
                     losers: losers,
-                    hasNoWinner: hasNoWinner,
-                    noWinnerReason: noWinnerReason
+                    gameOutcome: gameOutcome
                 )
             } else {
                 EmptyView()
@@ -150,6 +151,8 @@ enum NotificationType: String, Codable {
         case .activityInvitation:
             EmptyView()
         case .activityParticipantRemoval:
+            EmptyView()
+        case .activityCreationFromInterest:
             EmptyView()
         }
     }

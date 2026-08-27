@@ -18,12 +18,12 @@ struct ValidationSuccessOverlay: View {
 
             Text(text.localizedFirstCapitalized)
                 .font(.headline)
-                .foregroundColor(.green)
+                .foregroundColor(.secondary)
         }
         .padding()
         .background(.ultraThinMaterial)
         .cornerRadius(20)
-        .shadow(radius: 10)
+        .shadow(color: .black.opacity(0.15), radius: 3)
         .transition(.scale.combined(with: .opacity))
     }
 }

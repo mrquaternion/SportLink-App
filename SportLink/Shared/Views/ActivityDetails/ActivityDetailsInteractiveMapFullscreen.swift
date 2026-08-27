@@ -11,6 +11,8 @@ import UIKit
 @_spi(Experimental) import MapboxMaps
 
 struct ActivityDetailsInteractiveMapFullscreen: View {
+    @Environment(\.colorScheme) private var colorScheme
+    
     @Binding var showInteractiveMapFullscreen: Bool
     private let infraCoordinates: CLLocationCoordinate2D
     private let sport: Sport
@@ -67,7 +69,7 @@ struct ActivityDetailsInteractiveMapFullscreen: View {
                     ViewAnnotationAnchorConfig(anchor: .bottom)
                 ])
             }
-            .mapStyle(.outdoors)
+            .mapStyle(.standard(lightPreset: colorScheme == .light ? .day : .dusk))
             .locationDataModel(locationModel)
             .ornamentOptions(OrnamentOptions(
                 scaleBar: ScaleBarViewOptions(visibility: .hidden),
@@ -82,18 +84,16 @@ struct ActivityDetailsInteractiveMapFullscreen: View {
             }
             .ignoresSafeArea()
             .overlay(alignment: .topTrailing) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 18))
-                    .padding(10)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Circle())
-                    .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
-                    .padding([.trailing, .top], 10)
-                    .onTapGesture {
-                        withAnimation(.snappy) {
-                            showInteractiveMapFullscreen = false
-                        }
-                    }
+                Button {
+                    showInteractiveMapFullscreen = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 18))
+                        .padding(10)
+                        .glassEffect(.clear.interactive())
+                }
+                .tint(.primary)
+                .padding([.trailing, .top])
             }
         }
     }

@@ -4,6 +4,7 @@ export enum NotificationType {
   ACTIVITY_PARTICIPANT_REMOVAL = "ACTIVITY_PARTICIPANT_REMOVAL",
   ACTIVITY_INVITATION = "ACTIVITY_INVITATION",
   ACTIVITY_FINISHED_CONFIRM_ORGANIZER = "ACTIVITY_FINISHED_CONFIRM_ORGANIZER",
+  ACTIVITY_CREATION_FROM_INTEREST = "ACTIVITY_CREATION_FROM_INTEREST"
 }
 
 export type Activity = {
@@ -15,8 +16,16 @@ export type Activity = {
   };
   playerIds: string[];
   winners: string[];
+  confirmedParticipantIds?: string[];
+  gameOutcome?: GameOutcome;
   finishedStatus: string;
 };
+
+export enum GameOutcome {
+  winner = "WINNER",
+  draw = "DRAW",
+  justForFun = "JUST_FOR_FUN",
+}
 
 export type Notification = {
   activityId: string | null;
@@ -26,6 +35,7 @@ export type Notification = {
 };
 
 export type User = {
+  firstName: string;
   recentTeammates?: Record<string, number>;
   statistics: UserStatistics[];
   lastSportPlayed: string;

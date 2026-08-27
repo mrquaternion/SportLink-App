@@ -11,7 +11,6 @@ import CoreLocation
 import Turf
 
 struct SupabaseMap: View {
-    @Environment(\.colorScheme) var colorScheme
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
     @EnvironmentObject var activityService: ActivityService
     @EnvironmentObject var createActivityVM: CreateActivityVM
@@ -67,13 +66,13 @@ struct SupabaseMap: View {
                     .hideEditableButton(!isOrganizer(binding.wrappedValue))
                     .hideJoinButton(!isAbleToJoin(binding.wrappedValue))
                     .isComingFromNotifications(true)
-            } else if let activity = selectedActivityFallback {
-                ActivityDetails(activity: .constant(activity))
+            } else if let binding = selectedActivityFallbackBinding {
+                ActivityDetails(activity: binding)
                     .environmentObject(activitiesVM)
                     .environmentObject(activityService)
                     .environmentObject(appVM)
-                    .hideEditableButton(!isOrganizer(activity))
-                    .hideJoinButton(!isAbleToJoin(activity))
+                    .hideEditableButton(!isOrganizer(binding.wrappedValue))
+                    .hideJoinButton(!isAbleToJoin(binding.wrappedValue))
                     .isComingFromNotifications(true)
             } else {
                 EmptyView()
@@ -98,6 +97,15 @@ struct SupabaseMap: View {
         infrastructureToRestore = viewModel.selectedInfrastructure
         viewModel.selectedInfrastructure = nil
     }
+
+    private var selectedActivityFallbackBinding: Binding<Activity>? {
+        guard let fallback = selectedActivityFallback else { return nil }
+
+        return Binding(
+            get: { selectedActivityFallback ?? fallback },
+            set: { selectedActivityFallback = $0 }
+        )
+    }
     
     private func isAbleToJoin(_ activity: Activity) -> Bool {
         guard let uid = try? AuthenticationManager.shared.getAuthenticatedUserResult().uid else { return false }
@@ -112,6 +120,8 @@ struct SupabaseMap: View {
 }
 
 private struct SupabaseMapCanvas: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     let activitiesVM: ActivityDetailsVM
     let activityService: ActivityService
     let createActivityVM: CreateActivityVM
@@ -156,9 +166,11 @@ private struct SupabaseMapCanvas: View {
             cameraBoundsOnLoading: viewModel.cameraBoundsOnLoading,
             annotationSize: annotationSize,
             triangleYOffset: triangleYOffset,
-            mapStyle: viewModel.settings.mapStyle,
+            mapStyle: viewModel.settings.mapStyle.configuration(for: colorScheme),
+            lightPreset: viewModel.settings.mapStyle.lightPreset(for: colorScheme),
             ornamentOptions: viewModel.settings.ornamentOptions,
             suspendParkDeselectionWhileInfrastructureSelected: false,
+            interestSnapshot: nil,
             parkEventCount: { park in viewModel.parkEventCounts[park.id] ?? 0 },
             infrastructureEventCount: { infrastructure in viewModel.infrastructureEventCounts[infrastructure.id] ?? 0 },
             parkMatchesSelectedSports: viewModel.parkMatchesSelectedSports,
@@ -180,11 +192,13 @@ private struct SupabaseMapCanvas: View {
                 onSearchThisArea: searchThisArea
             )
         }
+        /*
         .sheet(isPresented: $toggleMapStyleSheet) {
             MapStyleSheetContent(isMapStyleButtonPressed: $toggleMapStyleSheet, settings: $viewModel.settings)
                 .presentationDetents([.fraction(0.20)])
                 .presentationDragIndicator(.visible)
         }
+         */
         .sheet(item: $selectedInfrastructure, onDismiss: {
             viewModel.restoreSelectedParkCameraIfNeeded()
             handleActivityDetailsRedirection()

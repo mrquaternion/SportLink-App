@@ -93,6 +93,7 @@ struct ProfilePictureView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxWidth: .infinity)
             

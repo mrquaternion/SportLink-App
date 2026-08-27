@@ -13,12 +13,12 @@ import FirebaseCore
 import FirebaseFirestore
 
 struct MapSettings {
-    var mapStyle: MapStyle = .outdoors
+    var mapStyle: MapboxMapStyle = .standard
     var ornamentOptions: OrnamentOptions = .init(
         scaleBar: ScaleBarViewOptions(visibility: .hidden),
         compass: CompassViewOptions(visibility: .hidden),
-        logo: LogoViewOptions(position: .bottomLeading, margins: CGPoint(x: 5, y: 5)),
-        attributionButton: AttributionButtonOptions(position: .bottomLeading, margins: CGPoint(x: 90, y: 5), tintColor: UIColor(white: 0.4, alpha: 1))
+        logo: LogoViewOptions(position: .bottomLeading, margins: CGPoint(x: 5, y: 9)),
+        attributionButton: AttributionButtonOptions(position: .bottomTrailing, margins: CGPoint(x: 5, y: 9), tintColor: UIColor(white: 0.6, alpha: 1))
     )
 }
 

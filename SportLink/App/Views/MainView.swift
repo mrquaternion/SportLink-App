@@ -2,7 +2,7 @@ import SwiftUI
 import MapKit
 import UserNotifications
 
-enum RootTab: Int {
+enum RootTab: Int, Hashable {
     case home, discover, create, bookings, profile
 }
 
@@ -26,7 +26,7 @@ struct MainView: View {
             session: session,
             activityService: activityService
         ))
-        self._discoverListVM = StateObject(wrappedValue: DiscoverListVM(serviceActivites: activityService))
+        self._discoverListVM = StateObject(wrappedValue: DiscoverListVM(activityService: activityService))
         self._supabaseMapVM = StateObject(wrappedValue: SupabaseMapVM(activityService: activityService))
         self._createActivityVM = StateObject(wrappedValue: CreateActivityVM(activityService: activityService))
         self.onLogout = onLogout
@@ -44,13 +44,25 @@ struct MainView: View {
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .fullScreenCover(isPresented: $appData.isCreatePresented) {
-                CreateActivityView()
+                CreateView()
                     .environmentObject(appData)
                     .environmentObject(session)
                     .environmentObject(createActivityVM)
             }
             .navigationDestination(for: AppRoute.self) { route in
                 appRouteDestination(route)
+            }
+            .navigationDestination(for: ActivityNavigation.self) { navigation in
+                if let activityID = navigation.activity.id {
+                    ActivityDetailsRouteHost(
+                        activityID: activityID,
+                        activitiesVM: activitiesVM,
+                        activityService: activityService,
+                        isInFavouriteView: appData.selectedTab == .bookings
+                            && appData.selectedBookingsTab == .bookmarked
+                    )
+                    .environmentObject(appData)
+                }
             }
         }
         .onChange(of: appData.selectedTab) { oldValue, newValue in
@@ -79,41 +91,44 @@ struct MainView: View {
     
     @ViewBuilder
     private var mainContent: some View {
-        VStack(spacing: 0) {
-            Group {
-                switch appData.selectedTab {
-                case .home:
-                    HomeView()
-                        .environmentObject(activityService)
-                        .environmentObject(activitiesVM)
-                        .environmentObject(appData)
-                        .environmentObject(session)
-                case .discover:
-                    DiscoverView()
-                        .environmentObject(discoverListVM)
-                        .environmentObject(activitiesVM)
-                        .environmentObject(appData)
-                        .environmentObject(session)
-                        .environmentObject(createActivityVM)
-                        .environmentObject(supabaseMapVM)
-                case .create:
-                    Color.clear // never directly visible
-                case .bookings:
-                    BookingsView(activityService: activityService, session: session)
-                        .environmentObject(activitiesVM)
-                        .environmentObject(appData)
-                        .environmentObject(discoverListVM)
-                case .profile:
-                    ProfileView(onLogout: onLogout)
-                        .environmentObject(session)
-                }
+        TabView(selection: $appData.selectedTab) {
+            Tab("home".localizedFirstCapitalized, systemImage: "house", value: RootTab.home) {
+                HomeView()
+                    .environmentObject(activityService)
+                    .environmentObject(activitiesVM)
+                    .environmentObject(createActivityVM)
+                    .environmentObject(appData)
+                    .environmentObject(session)
             }
-      
-            CustomTabBar(
-                selectedTab: $appData.selectedTab,
-                isCreatePresented: $appData.isCreatePresented
-            )
+            
+            Tab("discover".localizedFirstCapitalized, systemImage: "magnifyingglass", value: RootTab.discover) {
+                DiscoverView()
+                    .environmentObject(discoverListVM)
+                    .environmentObject(activitiesVM)
+                    .environmentObject(appData)
+                    .environmentObject(session)
+                    .environmentObject(createActivityVM)
+                    .environmentObject(supabaseMapVM)
+            }
+            
+            Tab("create".localizedFirstCapitalized, systemImage: "plus.circle", value: RootTab.create) {
+                Color.clear
+            }
+            
+            Tab("bookings".localizedFirstCapitalized, systemImage: "calendar", value: RootTab.bookings) {
+                BookingsView(activityService: activityService, session: session)
+                    .environmentObject(activitiesVM)
+                    .environmentObject(appData)
+                    .environmentObject(discoverListVM)
+                    .environmentObject(createActivityVM)
+            }
+            
+            Tab("profile".localizedFirstCapitalized, systemImage: "person", value: RootTab.profile) {
+                ProfileView(onLogout: onLogout)
+                    .environmentObject(session)
+            }
         }
+        .tint(.defaultColourPrimary)
     }
     
     @ViewBuilder
@@ -123,7 +138,8 @@ struct MainView: View {
             ActivityDetailsRouteHost(
                 activityID: activityID,
                 activitiesVM: activitiesVM,
-                activityService: activityService
+                activityService: activityService,
+                isInFavouriteView: false
             )
             .environmentObject(appData)
         }
@@ -135,6 +151,7 @@ private struct ActivityDetailsRouteHost: View {
     let activityID: String
     @ObservedObject var activitiesVM: ActivityDetailsVM
     @ObservedObject var activityService: ActivityService
+    let isInFavouriteView: Bool
     
     @State private var activity: Activity?
     @State private var loadError: String?
@@ -147,6 +164,7 @@ private struct ActivityDetailsRouteHost: View {
                     .environmentObject(activityService)
                     .hideEditableButton(!isOrganizer(activity))
                     .hideJoinButton(!isAbleToJoin(activity))
+                    .isInFavouriteView(isInFavouriteView)
             } else if let loadError {
                 Text(loadError)
                     .font(.subheadline)

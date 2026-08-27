@@ -1,5 +1,5 @@
 //
-//  ExploreModeSwitch.swift
+//  DiscoverModeSwitch.swift
 //  SportLink
 //
 //  Created by Mathias La Rochelle on 2025-06-20.
@@ -22,9 +22,9 @@ struct DiscoverModeSwitch: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: buttonHeight / 2)
-                .fill(.regularMaterial)
+                .fill(.clear)
                 .frame(width: buttonWidth * 2 + 30, height: buttonHeight)
-                .shadow(radius: 1.4, y: 0.7)
+                .modifier(MapFloatingRectangularCardModifier(height: buttonHeight, roundedCornersRadius: buttonHeight / 2))
 
             HStack {
                 RoundedRectangle(cornerRadius: buttonHeight / 2)

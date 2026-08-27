@@ -12,6 +12,22 @@ enum PreviewDependencies {
     @MainActor static let userSession = {
         let service = UserSession()
         service.user = User.mockSamples[0]
+        let teammateID = UUID().uuidString
+        service.user?.recentTeammates = [teammateID: 1]
+        service.teammatesInfo = [
+            .init(
+                id: teammateID,
+                firstName: "Diego",
+                lastName: "Maradonna",
+                image: nil,
+                city: nil,
+                bio: nil,
+                favouriteSports: [.soccer],
+                playedTogetherCount: 1,
+                lastSportPlayed: .soccer,
+                trend: ["won"]
+            )
+        ]
         service.activities = Activity.mockSamples
         return service
     }()
@@ -57,7 +73,7 @@ extension User {
                 firstname: "User\(index)",
                 lastname: "Preview",
                 email: "preview\(index)@sportlink.app",
-                photoURL: "",
+                photoURL: "https://picsum.photos/160",
                 city: nil,
                 bio: nil,
                 availabilities: [

@@ -53,15 +53,6 @@ struct LocationSnapshot: Codable {
     let latitude: Double
     let longitude: Double
     let sport: String
-    
-    init(infrastructureId: String, parkId: String, parkName: String, latitude: Double, longitude: Double, sport: String) {
-        self.infrastructureId = infrastructureId
-        self.parkId = parkId
-        self.parkName = parkName
-        self.latitude = latitude
-        self.longitude = longitude
-        self.sport = sport
-    }
 }
 
 struct Activity: Identifiable, Codable {
@@ -110,7 +101,6 @@ struct Activity: Identifiable, Codable {
         self.lastMessageAt = lastMessageAt
         self.finishedStatus = finishedStatus
     }
-
 }
 
 struct TimeWindow: Codable {
@@ -168,7 +158,7 @@ extension Activity: Hashable {
             sport: sport,
             date: date,
             numberOfPlayers: numberOfPlayers,
-            playerIds: players.map { $0.value },
+            playerIds: players.map(\.value),
             description: description,
             status: status.rawValue,
             areInvitationsOpen: areInvitationsOpen,

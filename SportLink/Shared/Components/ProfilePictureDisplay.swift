@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import NukeUI
 
 func profilePictureInitials(firstname: String?, lastname: String?) -> String {
     let fullname = [firstname, lastname]
@@ -29,17 +30,20 @@ func profilePictureInitials(firstname: String?, lastname: String?) -> String {
 
 struct ProfilePictureDisplay<Label: View>: View {
     let image: UIImage?
+    let remoteURL: URL?
     let size: CGFloat
     let overlayContent: Label
     let fillColor: Color
     
     init(
         image: UIImage?,
+        remoteURL: URL? = nil,
         size: CGFloat,
         fillColor: Color = Color(.systemFill),
         @ViewBuilder overlayContent: () -> Label
     ) {
         self.image = image
+        self.remoteURL = remoteURL
         self.size = size
         self.fillColor = fillColor
         self.overlayContent = overlayContent()
@@ -52,14 +56,29 @@ struct ProfilePictureDisplay<Label: View>: View {
                 .scaledToFill()
                 .frame(width: size, height: size)
                 .clipShape(Circle())
+        } else if let remoteURL {
+            LazyImage(url: remoteURL) { state in
+                if let image = state.image {
+                    image
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipShape(Circle())
+                } else {
+                    placeholder
+                }
+            }
+            .onDisappear(nil)
         } else {
-            Circle()
-                .fill(fillColor)
-                .frame(width: size)
-                .overlay(
-                    overlayContent
-                )
+            placeholder
         }
+    }
+
+    private var placeholder: some View {
+        Circle()
+            .fill(fillColor)
+            .frame(width: size, height: size)
+            .overlay(overlayContent)
     }
 }
 

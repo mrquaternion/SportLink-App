@@ -49,7 +49,13 @@ final class NotificationRepository {
         _ = try notificationReference.addDocument(from: dto)
     }
     
-    func markNotificationStatus(for notification: AppNotification, newStatus: NotificationStatus, winners: [ParticipantInfo]) async throws {
+    func markNotificationStatus(
+        for notification: AppNotification,
+        newStatus: NotificationStatus,
+        winners: [ParticipantInfo],
+        participants: [ParticipantInfo],
+        gameOutcome: GameOutcome?
+    ) async throws {
         guard let nid = notification.id else { throw URLError(.badServerResponse) /* for now, not a good habit */ }
        
         let notificationRef = notificationReference.document(nid)
@@ -65,11 +71,21 @@ final class NotificationRepository {
         guard activitySnapshot.exists else { throw NotificationError.activityNotFound(activityID) }
         
         switch notification.type {
+        case .activityFinishedConfirmOrganizer where newStatus == .confirmed:
+            guard let gameOutcome else { throw NotificationError.missingGameOutcome }
+            let submittedWinners = gameOutcome == .winner ? winners.map(\.id) : []
+            try await activityRef.updateData([
+                "winners": submittedWinners,
+                "confirmedParticipantIds": participants.map(\.id),
+                "gameOutcome": gameOutcome.rawValue
+            ])
         case .activityFinishedConfirmOrganizer:
-            try await activityRef.updateData(["winners": winners.map { $0.id }])
+            break
         case .activityInvitation:
             break
         case .activityParticipantRemoval:
+            break
+        case .activityCreationFromInterest:
             break
         }
         

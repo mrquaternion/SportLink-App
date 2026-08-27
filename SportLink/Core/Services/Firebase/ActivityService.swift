@@ -24,14 +24,8 @@ class ActivityService: ObservableObject {
         return Timestamp(date: Calendar.current.startOfDay(for: Date()))
     }
     
-    func saveActivityAsync(activity: Activity) -> String? {
-        do {
-            let docID = try activityRepository.saveActivity(for: activity)
-            return docID
-        } catch {
-            print("Failed to save activity:", error)
-            return nil
-        }
+    func saveActivityAsync(activity: Activity) throws -> String {
+        try activityRepository.saveActivity(for: activity)
     }
     
     func updateParticipants(for aid: String, with uid: String, remove: Bool) async throws {

@@ -23,7 +23,10 @@ class MapSnapshotGenerator {
     static private let previewUserMarkerOuterRadius: CGFloat = 14
     static private let previewUserMarkerInnerRadius: CGFloat = 10
     
-    static func generateSnapshot(infrastructurePoint: CLLocationCoordinate2D) async -> UIImage? {
+    static func generateSnapshot(
+        infrastructurePoint: CLLocationCoordinate2D,
+        mapStyle: MapStyle = .outdoors
+    ) async -> UIImage? {
         let userCoordinate = LocalizationManager.shared.location?.coordinate
 
         return await generateSnapshot(
@@ -54,15 +57,15 @@ class MapSnapshotGenerator {
                 }
 
                 let infraScreen = overlay.pointForCoordinate(infrastructurePoint)
-                drawInfrastructureMarker(
-                    context: overlay.context,
-                    center: CGPoint(x: infraScreen.x, y: infraScreen.y)
-                )
-            }
+                drawInfrastructureMarker(center: CGPoint(x: infraScreen.x, y: infraScreen.y))
+            },
+            mapStyle: mapStyle
         )
     }
 
-    static func generateDefaultSnapshot() async -> UIImage? {
+    static func generateDefaultSnapshot(
+        mapStyle: MapStyle = .outdoors
+    ) async -> UIImage? {
         let userCoordinate = LocalizationManager.shared.location?.coordinate
         let center = userCoordinate ?? fallbackPreviewCenter
 
@@ -83,75 +86,74 @@ class MapSnapshotGenerator {
                     context: overlay.context,
                     center: CGPoint(x: userScreen.x, y: userScreen.y)
                 )
-            }
+            },
+            mapStyle: mapStyle
         )
     }
 
     private static func generateSnapshot(
         cameraProvider: @escaping (Snapshotter) -> CameraOptions,
-        overlayHandler: @escaping (SnapshotOverlay) -> Void
+        overlayHandler: @escaping (SnapshotOverlay) -> Void,
+        mapStyle: MapStyle
     ) async -> UIImage? {
         let scale = UIScreen.main.scale
         let options = MapSnapshotOptions(
             size: CGSize(width: previewWidthPx / scale, height: previewHeightPx / scale),
-            pixelRatio: scale
+            pixelRatio: scale,
+            showsLogo: false,
+            showsAttribution: false
         )
 
         let snapshotter = Snapshotter(options: options)
 
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                snapshotter.styleURI = .outdoors
-
                 var resumed = false
                 let camera = cameraProvider(snapshotter)
 
                 snapshotter.setCamera(to: camera)
 
-                snapshotter.start(overlayHandler: overlayHandler, completion: { result in
+                snapshotter.load(mapStyle: mapStyle) { error in
                     guard !resumed else { return }
-                    resumed = true
-                    switch result {
-                    case .success(let image):
-                        continuation.resume(returning: image)
-                    case .failure:
+
+                    guard error == nil else {
+                        resumed = true
                         continuation.resume(returning: nil)
+                        return
                     }
-                })
+
+                    snapshotter.start(overlayHandler: overlayHandler, completion: { result in
+                        guard !resumed else { return }
+                        resumed = true
+                        switch result {
+                        case .success(let image):
+                            continuation.resume(returning: image)
+                        case .failure:
+                            continuation.resume(returning: nil)
+                        }
+                    })
+                }
             }
         } onCancel: {
             snapshotter.cancel()
         }
     }
     
-    private static func drawInfrastructureMarker(context: CGContext, center: CGPoint) {
-        let tipY = center.y
-        let circleCenterY = center.y - previewMarkerVerticalOffset
-
-        // Inner pointer
-        let innerPointer = UIBezierPath()
-        innerPointer.move(to: CGPoint(x: center.x - previewMarkerPointerInnerHalfWidth, y: circleCenterY + previewMarkerPointerInnerTopOffset))
-        innerPointer.addLine(to: CGPoint(x: center.x, y: tipY - previewMarkerPointerInnerTipOffset))
-        innerPointer.addLine(to: CGPoint(x: center.x + previewMarkerPointerInnerHalfWidth, y: circleCenterY + previewMarkerPointerInnerTopOffset))
-        innerPointer.close()
-
-        context.setFillColor(UIColor(hex: 0xFF5A5F).cgColor)
-        context.addPath(innerPointer.cgPath)
-        context.fillPath()
-        context.fillEllipse(in: CGRect(
-            x: center.x - previewMarkerInnerRadius,
-            y: circleCenterY - previewMarkerInnerRadius,
-            width: previewMarkerInnerRadius * 2,
-            height: previewMarkerInnerRadius * 2
-        ))
-
-        context.setFillColor(UIColor.white.cgColor)
-        context.fillEllipse(in: CGRect(
-            x: center.x - previewMarkerCenterRadius,
-            y: circleCenterY - previewMarkerCenterRadius,
-            width: previewMarkerCenterRadius * 2,
-            height: previewMarkerCenterRadius * 2
-        ))
+    private static func drawInfrastructureMarker(center: CGPoint) {
+        guard let image = UIImage(named: "center-pin") else { return }
+        
+        let height: CGFloat = 40
+        let aspectRatio = image.size.width / image.size.height
+        let width = height * aspectRatio
+        
+        let rect = CGRect(
+            x: center.x - width / 2,
+            y: center.y - height,
+            width: width,
+            height: height
+        )
+        
+        image.draw(in: rect)
     }
 
     private static func drawUserMarker(context: CGContext, center: CGPoint) {

@@ -186,17 +186,22 @@ final class ChatLogVM: ObservableObject {
         self.attachmentByIdentifier = [:]
     }
     
-    func sendDraft(activityID: String?, participants: [String]) async {
+    func sendDraft(activityID: String?, participants: [String], replyingTo: ReplyInfo?) async -> Result<Void, Error> {
         let textContent = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !textContent.isEmpty || !attachments.isEmpty else { return } // no message to send
-        guard let activityID = activityID else { return } // require a valid activity ID
         
+        guard !textContent.isEmpty || !attachments.isEmpty else {
+            // no message to send
+            return .failure(MessageError.emptyDraft)
+        }
+        guard let activityID = activityID else {
+            // require a valid activity ID
+            return .failure(MessageError.noActivityID)
+        }
         
         do {
             isDraftPending = true
             defer {
                 isDraftPending = false
-                
                 resetDraftAndAttachments()
                 self.scrollToBottom += 1
             }
@@ -205,29 +210,42 @@ final class ChatLogVM: ObservableObject {
             
             let userID = try AuthenticationManager.shared.getAuthenticatedUserResult().uid
             
-            var latestPreview: String = ""
-            if !textContent.isEmpty {
-                try addMessageDocument(activityID, userID: userID, content: textContent)
-                latestPreview = textContent
+            var totalMessages = 0
+            if attachments.isEmpty {
+                try addMessageDocument(activityID, userID: userID, content: textContent, replyingTo: replyingTo)
+                totalMessages = 1
+            } else {
+                totalMessages = try await addImageAttachments(
+                    activityID: activityID,
+                    userID: userID,
+                    content: textContent,
+                    replyingTo: replyingTo
+                )
+                
+                if totalMessages == 0 {
+                    if textContent.isEmpty {
+                        throw MessageError.invalidAttachment
+                    }
+                    try addMessageDocument(activityID, userID: userID, content: textContent, replyingTo: replyingTo)
+                    totalMessages = 1
+                }
             }
             
-            if !attachments.isEmpty {
-                try await addImageAttachments(activityID: activityID, userID: userID)
-                latestPreview = "Someone sent an attachment"
-            }
-            
-            let totalMessages = (!textContent.isEmpty ? 1 : 0) + attachments.count
+            let latestPreview = textContent.isEmpty ? "Someone sent an attachment" : textContent
             
             try await updateActivityInfo(for: activityID, preview: latestPreview)
             
             let participantsWithoutAuthUser = participants.filter({ $0 != userID })
             try await updateUnreadCount(activityID, participants: participantsWithoutAuthUser, count: totalMessages)
+            
+            return .success(())
         } catch {
             print("Failed to send message: \(error)")
+            return .failure(error)
         }
     }
     
-    private func addMessageDocument(_ activityID: String, userID: String, content: String) throws {
+    private func addMessageDocument(_ activityID: String, userID: String, content: String, replyingTo: ReplyInfo?) throws {
         let messagesRef = Firestore.firestore()
             .collection("activities").document(activityID)
             .collection("messages")
@@ -238,15 +256,22 @@ final class ChatLogVM: ObservableObject {
             senderId: userID.toUserID,
             content: content,
             timestamp: .now,
-            imageURL: nil
+            imageURL: nil,
+            replyingTo: replyingTo
         )
         
         try newMessageRef.setData(from: message)
     }
     
-    private func addImageAttachments(activityID: String, userID: String) async throws {
+    private func addImageAttachments(
+        activityID: String,
+        userID: String,
+        content: String,
+        replyingTo: ReplyInfo?
+    ) async throws -> Int {
         let db = Firestore.firestore()
         let storage = Storage.storage()
+        var sentMessageCount = 0
         
         for attachment in self.attachments {
             guard case .finished(let uiImage) = attachment.imageStatus,
@@ -268,13 +293,17 @@ final class ChatLogVM: ObservableObject {
             
             let msg = ChatMessage(
                 senderId: userID.toUserID,
-                content: "",
+                content: sentMessageCount == 0 ? content : "",
                 timestamp: .now,
-                imageURL: downloadURL.absoluteString
+                imageURL: downloadURL.absoluteString,
+                replyingTo: sentMessageCount == 0 ? replyingTo : nil
             )
             
             try messageRef.setData(from: msg)
+            sentMessageCount += 1
         }
+        
+        return sentMessageCount
     }
     
     private func updateUnreadCount(_ activityID: String, participants: [String], count: Int) async throws {
@@ -328,7 +357,8 @@ final class ChatLogVM: ObservableObject {
 
 enum MessageError: Error {
     case noActivityID
-    case no
+    case emptyDraft
+    case invalidAttachment
 }
 
 private extension PhotosPickerItem {

@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-enum Sport: String, Decodable, CaseIterable, Identifiable {
+enum Sport: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     
     case soccer

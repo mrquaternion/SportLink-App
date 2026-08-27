@@ -28,6 +28,14 @@ private struct IsInFavouriteViewKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct HasJoinedInterestKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private struct isLockedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var hideJoinButton: Bool {
         get { self[HideJoinButtonKey.self] }
@@ -53,6 +61,16 @@ extension EnvironmentValues {
         get { self[IsInFavouriteViewKey.self] }
         set { self[IsInFavouriteViewKey.self] = newValue }
     }
+    
+    var hasJoinedInterest: Bool {
+        get { self[HasJoinedInterestKey.self] }
+        set { self[HasJoinedInterestKey.self] = newValue }
+    }
+    
+    var isLocked: Bool {
+        get { self[isLockedKey.self] }
+        set { self[isLockedKey.self] = newValue }
+    }
 }
 
 extension View {
@@ -74,5 +92,13 @@ extension View {
     
     func isInFavouriteView(_ isIn: Bool = false) -> some View {
         environment(\.isInFavouriteView, isIn)
+    }
+    
+    func hasJoinedInterest(_ joined: Bool = false) -> some View {
+        environment(\.hasJoinedInterest, joined)
+    }
+    
+    func isLocked(_ locked: Bool = false) -> some View {
+        environment(\.isLocked, locked)
     }
 }

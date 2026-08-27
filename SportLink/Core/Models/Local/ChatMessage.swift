@@ -8,6 +8,13 @@
 import Foundation
 import FirebaseFirestore
 
+struct ReplyInfo: Codable {
+    let messageId: String
+    let senderId: UserID
+    let content: String?
+    let imageURL: String?
+}
+
 struct ChatMessage: Identifiable, Codable {
     @DocumentID var id: String?
     
@@ -15,6 +22,8 @@ struct ChatMessage: Identifiable, Codable {
     let content: String
     let timestamp: Date
     let imageURL: String?
+    
+    let replyingTo: ReplyInfo?
 }
 
 struct MessageID: Hashable, Codable {

@@ -8,118 +8,56 @@
 import SwiftUI
 
 struct ActivityDetailsNavigationBar: View {
-    // MARK: Variables
     @EnvironmentObject var activitiesVM: ActivityDetailsVM
-    @EnvironmentObject var activityService: ActivityService
+    @Environment(\.hideJoinButton) private var hideJoinButton
     @Environment(\.hideEditableButton) private var hideEditableButton
-    
-    @Binding var headerOpacity: CGFloat
+    @Environment(\.isInFavouriteView) private var isInFavouriteView
+
     @Binding var activity: Activity
-    @Binding var refreshID: UUID
-    @Binding var participantsInfo: [ParticipantInfo]
-    @Binding var openAddAPhotoView: Bool
+    @Binding var isFavourite: Bool
     @Binding var showEditView: Bool
-    @Binding var showParticipantsRemovalView: Bool
-    let removePlayer: (String) async -> Result<Void, Error>
-    let afterTapOptions: () -> Void
     let closeDetails: () -> Void
     
-    @State private var showConfirmationParticipantRemoval = false
-    @State private var selectedParticipant: ParticipantInfo?
-    @State private var unableToRemovePlayerFromActivity = false
+    @State private var showFavouritesDialog = false
     
     let urlPrefixString = "https://sportlinkapp.ca/events"
     
-    // MARK: Body et viewbuilders
     var body: some View {
-        VStack {
-            HStack {
-                backButton
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                
-                HStack{
-                    addAPhotoButton
-                    
+        HStack {
+            backButton
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            GlassEffectContainer {
+                HStack {
                     shareActivity
                     
+                    if !hideJoinButton {
+                        bookmarkActivity
+                    }
+
                     if !hideEditableButton {
-                        settingsButton
+                        editActivity
                     }
                 }
-                .padding(.horizontal, 8)
-                .background(
-                    Capsule()
-                        .fill(.regularMaterial)
-                        .shadow(color: Color.black.opacity(0.15), radius: 4)
-                        .opacity(1 - headerOpacity)
-                )
-                .contentShape(Capsule())
-                .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .padding(.horizontal)
-            .padding(.bottom, 10)
-            .background(
-                Color.customBackgroundComponent
-                    .ignoresSafeArea(edges: .top)
-                    .opacity(headerOpacity)
-                    .shadow(color: .black.opacity(0.15), radius: 5)
-            )
-            
-            Spacer()
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .zIndex(1)
-        .sheet(isPresented: $showEditView, content: {
-            NavigationStack {
-                EditActivitySheetView(activite: $activity) {
-                    refreshID = UUID()
-                }
-                .environmentObject(activityService)
-                .environmentObject(activitiesVM)
-            }
-        })
-        .sheet(isPresented: $showParticipantsRemovalView, content: {
-            NavigationStack {
-                ParticipantsRemovalSheetView(
-                    participants: $participantsInfo,
-                    showConfirmationParticipantRemoval: $showConfirmationParticipantRemoval,
-                    selectedParticipant: $selectedParticipant
-                )
-            }
-        })
-        .fullScreenCover(isPresented: $openAddAPhotoView, content: {
-            AddAPhotoView(location: activity.location)
-        })
-        .alert("", isPresented: $showConfirmationParticipantRemoval, actions: {
-            Button("no".localizedFirstCapitalized, role: .cancel) {}
-            
-            Button(role: .destructive) {
-                guard let uid = selectedParticipant?.id else { return }
-                
+        .padding(.horizontal)
+        .alert("remove_bookmark".localizedFirstCapitalized, isPresented: $showFavouritesDialog) {
+            Button("cancel".localizedFirstCapitalized, role: .cancel) { }
+            Button("remove".localizedFirstCapitalized, role: .destructive) {
                 Task {
-                    let result = await removePlayer(uid)
-                    
-                    switch result {
-                    case .success:
-                        // local change for direct feedback
-                        if let index = participantsInfo.firstIndex(where: { $0.id == selectedParticipant?.id }) {
-                            participantsInfo.remove(at: index)
-                        }
-                        break
-                    case .failure(_):
-                        unableToRemovePlayerFromActivity = true
-                    }
+                    isFavourite = false
+                    await activitiesVM.toggleFavorite(for: activity, newState: false)
+                    closeDetails()
                 }
-            } label: {
-                Text("yes".localizedFirstCapitalized)
             }
-        }, message: {
-            Text("confirmation_participant_removal".localizedFirstCapitalized)
-        })
-        .alert("", isPresented: $unableToRemovePlayerFromActivity, actions: {}) {
-            Text("unable_to_remove_player_from_activity".localizedFirstCapitalized)
+        } message: {
+            Text("this_view_will_be".localizedFirstCapitalized)
         }
     }
-    
+
     @ViewBuilder
     private var backButton: some View {
         Button {
@@ -129,81 +67,86 @@ struct ActivityDetailsNavigationBar: View {
             Image(systemName: "chevron.left")
                 .font(.system(size: 18, weight: .regular))
                 .foregroundColor(.primary)
+                .frame(width: 44, height: 44)
+                .glassEffect(.clear.interactive(), in: .circle)
         }
-        .frame(width: 36, height: 36)
-        .background(
-            Circle()
-                .fill(.regularMaterial)
-                .shadow(color: Color.black.opacity(0.15), radius: 4)
-                .opacity(1 - headerOpacity)
-        )
-        .contentShape(Circle())
-    }
-    
-    @ViewBuilder
-    private var addAPhotoButton: some View {
-        Button {
-          openAddAPhotoView = true
-        } label: {
-            Image("add_a_photo")
-                .renderingMode(.template)
-                .foregroundColor(.primary)
-        }
-        .frame(width: 36)
+
     }
     
     @ViewBuilder
     private var shareActivity: some View {
         if let aid = activity.id,
            let url = URL(string: "\(urlPrefixString)/?id=\(aid)") {
-            ShareLink(item: url, preview: SharePreview("Invite friends to this activity!", image: Image("app-icon"))) {
+            ShareLink(item: url) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 18, weight: .regular))
                     .tint(.primary)
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.clear.interactive(), in: .circle)
             }
-            .frame(width: 36, height: 36)
-            .padding(.bottom, 3)
         }
     }
     
     @ViewBuilder
-    private var settingsButton: some View {
+    private var bookmarkActivity: some View {
         Button {
-            afterTapOptions()
+            if isFavourite && isInFavouriteView {
+                showFavouritesDialog = true
+            } else {
+                isFavourite.toggle()
+                Task {
+                    await activitiesVM.toggleFavorite(for: activity, newState: isFavourite)
+                }
+            }
         } label: {
-            Image(systemName: "ellipsis")
+            Image(systemName: isFavourite ? "bookmark.fill" : "bookmark")
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(isFavourite ? .defaultColourPrimary : .primary)
+                .frame(width: 44, height: 44)
+                .glassEffect(.clear.interactive(), in: .circle)
+        }
+        .onAppear {
+            isFavourite = activitiesVM.isFavorite(activity)
+        }
+        .onChange(of: activity.id) { _, _ in
+            isFavourite = activitiesVM.isFavorite(activity)
+        }
+    }
+
+    @ViewBuilder
+    private var editActivity: some View {
+        Button {
+            showEditView = true
+        } label: {
+            Image(systemName: "square.and.pencil")
                 .font(.system(size: 18, weight: .regular))
                 .foregroundColor(.primary)
+                .frame(width: 44, height: 44)
+                .glassEffect(.clear.interactive(), in: .circle)
         }
-        .frame(width: 36, height: 36)
     }
 }
 
 #Preview {
     ActivityDetailsNavigationBar(
-        headerOpacity: .constant(1.0),
         activity: .constant(Activity.mockSamples[0]),
-        refreshID: .constant(UUID()),
-        participantsInfo: .constant([ParticipantInfo.mockSamples[1]]),
-        openAddAPhotoView: .constant(false),
+        isFavourite: .constant(false),
         showEditView: .constant(false),
-        showParticipantsRemovalView: .constant(false),
-        removePlayer: { playerId in
-            print("Removing \(playerId)")
-            return .success(())
-        },
-        afterTapOptions: { },
         closeDetails: { }
     )
     .hideEditableButton(false)
+    .environmentObject(ActivityDetailsVM(session: UserSession(), activityService: ActivityService()))
 }
 
 struct ParticipantsRemovalSheetView: View {
     @Environment(\.dismiss) var dismiss
     
     @Binding var participants: [ParticipantInfo]
-    @Binding var showConfirmationParticipantRemoval: Bool
-    @Binding var selectedParticipant: ParticipantInfo?
+    let removePlayer: (String) async -> Result<Void, Error>
+
+    @State private var showConfirmationParticipantRemoval = false
+    @State private var selectedParticipant: ParticipantInfo?
+    @State private var unableToRemovePlayerFromActivity = false
     
     var body: some View {
         List(participants) { p in
@@ -222,6 +165,28 @@ struct ParticipantsRemovalSheetView: View {
         .navigationBarBackButtonHidden()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
+        .alert("", isPresented: $showConfirmationParticipantRemoval, actions: {
+            Button("no".localizedFirstCapitalized, role: .cancel) { }
+            Button(role: .destructive) {
+                guard let playerID = selectedParticipant?.id else { return }
+
+                Task {
+                    switch await removePlayer(playerID) {
+                    case .success:
+                        participants.removeAll { $0.id == playerID }
+                    case .failure:
+                        unableToRemovePlayerFromActivity = true
+                    }
+                }
+            } label: {
+                Text("yes".localizedFirstCapitalized)
+            }
+        }, message: {
+            Text("confirmation_participant_removal".localizedFirstCapitalized)
+        })
+        .alert("", isPresented: $unableToRemovePlayerFromActivity, actions: { }) {
+            Text("unable_to_remove_player_from_activity".localizedFirstCapitalized)
+        }
     }
     
     @ToolbarContentBuilder

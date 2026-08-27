@@ -12,7 +12,6 @@ import Flow
 struct ActivityDetailsContent: View {
     @Environment(\.hideJoinButton) var hideJoinButton
     @Environment(\.hideEditableButton) var hideEditableButton
-    @Environment(\.isInFavouriteView) var isInFavouriteView
     @Environment(\.isComingFromNotifications) var isComingFromNotifications
     @Environment(\.dismiss) var dismiss
     @Environment(\.colorScheme) var colourScheme
@@ -26,7 +25,6 @@ struct ActivityDetailsContent: View {
     @State private var showRouteConfirmation = false
     @State private var mapRouteItem: MKMapItem?
     
-    @State private var showFavouritesDialog = false
     @State private var showLeaveDialog = false
     @State private var showAlreadyAddedToCalendar = false
     
@@ -38,6 +36,7 @@ struct ActivityDetailsContent: View {
     var activity: Activity
     @Binding var isFavourite: Bool
     @Binding var showInteractiveMapFullscreen: Bool
+    @Binding var showParticipantsRemovalView: Bool
     @Binding var organizerInfo: ParticipantInfo?
     @Binding var participantsInfo: [ParticipantInfo]
     @Binding var isLoadingParticipantsInfo: Bool
@@ -64,6 +63,7 @@ struct ActivityDetailsContent: View {
         activity: Activity,
         isFavourite: Binding<Bool>,
         showInteractiveMapFullscreen: Binding<Bool>,
+        showParticipantsRemovalView: Binding<Bool>,
         organizerInfo: Binding<ParticipantInfo?>,
         participantsInfo: Binding<[ParticipantInfo]>,
         isLoadingParticipantsInfo: Binding<Bool>,
@@ -72,6 +72,7 @@ struct ActivityDetailsContent: View {
         self.activity = activity
         _isFavourite = isFavourite
         _showInteractiveMapFullscreen = showInteractiveMapFullscreen
+        _showParticipantsRemovalView = showParticipantsRemovalView
         _organizerInfo = organizerInfo
         _participantsInfo = participantsInfo
         _isLoadingParticipantsInfo = isLoadingParticipantsInfo
@@ -109,18 +110,6 @@ struct ActivityDetailsContent: View {
             Button("got_it".localizedFirstCapitalized, role: .cancel) { }
         } message: {
             Text("this_event_has_already".localizedFirstCapitalized)
-        }
-        .alert("remove_bookmark".localizedFirstCapitalized, isPresented: $showFavouritesDialog) {
-            Button("cancel".localizedFirstCapitalized, role: .cancel) { }
-            Button("remove".localizedFirstCapitalized, role: .destructive) {
-                Task {
-                    isFavourite = false
-                    await activitiesVM.toggleFavorite(for: activity, newState: isFavourite)
-                    dismiss()
-                }
-            }
-        } message: {
-            Text("this_view_will_be".localizedFirstCapitalized)
         }
         .alert("leave_activity".localizedFirstCapitalized, isPresented: $showLeaveDialog) {
             Button("cancel".localizedFirstCapitalized, role: .cancel) { }
@@ -168,37 +157,12 @@ struct ActivityDetailsContent: View {
                         .font(.callout)
                     Text(activity.location.parkName)
                         .font(.callout.weight(.light))
+                        .lineLimit(1)
                 }
                 .foregroundStyle(.secondary)
                 
             }
             Spacer()
-            // MARK: Bouton favoris
-            if !hideJoinButton {
-                Image(systemName: isFavourite ? "bookmark.fill" : "bookmark")
-                    .font(.title2)
-                    .foregroundStyle(isFavourite ? .defaultColourPrimary : .primary)
-                    .padding(10)
-                    .onAppear { isFavourite = activitiesVM.isFavorite(activity) }
-                    .onTapGesture {
-                        if isFavourite {
-                            if isInFavouriteView {
-                                showFavouritesDialog = true
-                            } else {
-                                Task {
-                                    isFavourite = false
-                                    await activitiesVM.toggleFavorite(for: activity, newState: isFavourite)
-                                }
-                            }
-                        } else {
-                            Task {
-                                isFavourite = true
-                                await activitiesVM.toggleFavorite(for: activity, newState: isFavourite)
-                            }
-                        }
-                    }
-                
-            }
         }
         .padding(.horizontal)
     }
@@ -313,7 +277,6 @@ struct ActivityDetailsContent: View {
                 cornerRadius: 12
             )
             .frame(minHeight: 100, maxHeight: 500) // ne pas changer la largeur
-            .shadow(color: Color.black.opacity(0.1), radius: 2, x: 0, y: 0)
         }
     }
     
@@ -355,9 +318,26 @@ struct ActivityDetailsContent: View {
         
         /// Participants
         VStack(alignment: .leading) {
-            Text("participants".localizedFirstCapitalized)
-                .font(.headline)
-                .foregroundColor(.primary)
+            HStack {
+                Text("participants".localizedFirstCapitalized)
+                    .font(.headline)
+                    .foregroundColor(.primary)
+
+                Spacer()
+
+                if !hideEditableButton && !participantsInfo.isEmpty {
+                    Button {
+                        showParticipantsRemovalView = true
+                    } label: {
+                        Image(systemName: "person.fill.xmark")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(width: 36, height: 36)
+                    }
+                    .foregroundStyle(.primary)
+                    .glassEffect(.clear.interactive(), in: .circle)
+                    .accessibilityLabel("remove_participants".localizedFirstCapitalized)
+                }
+            }
             
             Group {
                 if isLoadingParticipantsInfo {
@@ -392,9 +372,9 @@ struct ActivityDetailsContent: View {
                         .clipped()
                         
                         // hard coded value
-                        if participantsInfo.count > 3 {
+                        if participantsInfo.count > 2 {
                             HStack(alignment: .center) {
-                                Image(systemName: "chevron.up")
+                                Image(systemName: "chevron.down")
                                     .rotationEffect(Angle(degrees: etendre ? 180 : 0))
                                 
                                 Text(!etendre ? "see_more".localizedFirstCapitalized : "less".localizedFirstCapitalized)
@@ -437,19 +417,17 @@ struct ActivityDetailsContent: View {
                     .scaledToFit()
                     .mask(RoundedRectangle(cornerRadius: 20))
                     .overlay(alignment: .topTrailing) {
-                        // Bouton ouvrir fullscreen
-                        Image(systemName: "arrow.down.left.and.arrow.up.right")
-                            .font(.system(size: 18))
-                            .padding(10)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Circle())
-                            .shadow(color: .black.opacity(0.2), radius: 2, y: 2)
-                            .padding([.trailing, .top], 10)
-                            .onTapGesture {
-                                withAnimation(.snappy) {
-                                    showInteractiveMapFullscreen = true
-                                }
-                            }
+                        Button {
+                            showInteractiveMapFullscreen = true
+                        } label: {
+                            Image(systemName: "arrow.down.left.and.arrow.up.right")
+                                .font(.system(size: 16))
+                                .padding(10)
+                                .clipShape(Circle())
+                                .glassEffect(.regular, in: .circle)
+                        }
+                        .tint(.primary)
+                        .padding([.trailing, .top], 10)
                     }
                     .overlay(alignment: .topLeading) {
                         Label(String(format: NSLocalizedString("distance_away_format", comment: ""), activitiesVM.distanceFromUser(for: activity)), systemImage: "mappin.and.ellipse")
@@ -462,7 +440,6 @@ struct ActivityDetailsContent: View {
                             )
                             .padding([.leading, .top], 10)
                     }
-                    .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 5)
             } else {
                 RoundedRectangle(cornerRadius: 20)
                     .frame(height: 150)
@@ -492,7 +469,6 @@ struct ActivityDetailsContent: View {
                     MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
                 ]
             )
-            .shadow(color: Color.black.opacity(0.1), radius: 2, x: 0, y: 0)
         }
     }
     
@@ -589,6 +565,7 @@ struct ActivityDetailsContent_Previews: PreviewProvider {
             activity: Activity.mockSamples[0],
             isFavourite: .constant(false),
             showInteractiveMapFullscreen: .constant(false),
+            showParticipantsRemovalView: .constant(false),
             organizerInfo: .constant(ParticipantInfo.mockSamples[0]),
             participantsInfo: .constant([ParticipantInfo.mockSamples[1]]),
             isLoadingParticipantsInfo: .constant(false),

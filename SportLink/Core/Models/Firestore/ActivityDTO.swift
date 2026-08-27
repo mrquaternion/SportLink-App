@@ -49,7 +49,7 @@ extension ActivityDTO {
             sport: Sport.fromJSONName(self.sport),
             date: date.interval,
             numberOfPlayers: numberOfPlayers,
-            players: playerIds.map { $0.toUserID },
+            players: playerIds.map(\.toUserID),
             description: description,
             status: ActivityState(rawValue: status) ?? .open,
             areInvitationsOpen: areInvitationsOpen,

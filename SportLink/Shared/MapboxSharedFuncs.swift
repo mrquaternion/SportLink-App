@@ -7,13 +7,20 @@
 
 import MapboxMaps
 
-func applyVirginBasemap(mapboxMap: MapboxMap) {
+func applyVirginBasemap(
+    mapboxMap: MapboxMap,
+    lightPreset: StandardLightPreset? = nil
+) {
     let schema = "basemap"
-    let configs = [
+    var configs: [String: Any] = [
         "showPlaceLabels": false,
         "showPointOfInterestLabels": false,
         "showTransitLabels": false
     ]
+
+    if let lightPreset {
+        configs["lightPreset"] = lightPreset.rawValue
+    }
 
     try? mapboxMap.setStyleImportConfigProperties(for: schema, configs: configs)
 }

@@ -44,6 +44,7 @@ struct InfrastructureSheetDetails: View {
             .padding(.horizontal, 20)
             .padding(.top, 30)
         }
+        .scrollIndicators(.hidden)
         .background(.customBackgroundSecond)
         .task {
             isLoading = true
@@ -93,10 +94,10 @@ struct InfrastructureSheetDetails: View {
             Divider()
             
             VStack(alignment: .leading, spacing: 12) {
-                // Sport type
+                // sport type
                 rowDetails(icon: "sportscourt", title: "sport_type".localizedFirstCapitalized, value: Sport.fromJSONName(infrastructure.sport).displayName.localizedCapitalized)
                 
-                // Location
+                // location
                 rowDetails(icon: "mappin.circle.fill", title: "location".localizedFirstCapitalized, value: parentPark.name, iconColor: .red)
             }
         }
@@ -113,6 +114,7 @@ struct InfrastructureSheetDetails: View {
             HStack {
                 Text("activities".localizedFirstCapitalized)
                     .font(.headline)
+                
                 Spacer()
                 
                 // create an activity directly from the infrastructure
@@ -122,6 +124,7 @@ struct InfrastructureSheetDetails: View {
                     dismiss()
                     createActivityVM.selectedSport = Sport.fromJSONName(infrastructure.sport)
                     createActivityVM.injectSelection(park: parentPark, infrastructure: infrastructure)
+                    appVM.creationMode = .activity
                     appVM.selectedTab = .create
                 } label: {
                     Label("create_activity".localizedFirstCapitalized, systemImage: "plus.square")
